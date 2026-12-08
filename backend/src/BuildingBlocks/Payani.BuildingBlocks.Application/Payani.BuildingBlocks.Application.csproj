@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Payani.BuildingBlocks.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Payani.BuildingBlocks.Domain\Payani.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\Payani.BuildingBlocks.Contracts\Payani.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

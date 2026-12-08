@@ -1,0 +1,26 @@
+namespace Payani.BuildingBlocks.Contracts.Events;
+
+/// <summary>PayHere (or cash collection) succeeded for a booking. Published by Payment Service.</summary>
+public sealed record PaymentSucceeded(
+    Guid PaymentId,
+    Guid BookingId,
+    decimal Amount,
+    string Currency,
+    string Provider,
+    string ProviderReference) : IntegrationEvent;
+
+/// <summary>The payment failed, was cancelled or charged back. Booking Service releases the seats.</summary>
+public sealed record PaymentFailed(
+    Guid PaymentId,
+    Guid BookingId,
+    string Provider,
+    string Reason) : IntegrationEvent;
+
+/// <summary>A refund was issued for a cancelled booking.</summary>
+public sealed record RefundIssued(
+    Guid RefundId,
+    Guid PaymentId,
+    Guid BookingId,
+    decimal Amount,
+    string Currency,
+    string ProviderReference) : IntegrationEvent;
