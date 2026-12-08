@@ -43,14 +43,17 @@ flowchart LR
 
 | Service | Owns | Main events published |
 |---|---|---|
-| Identity | users, phone OTP, refresh tokens, admin users and roles | UserRegistered |
+| Identity | users, phone OTP, refresh tokens, saved passengers, admin users and roles, admin audit log | UserRegistered |
 | Fleet | owners, vehicles, drivers, documents, approvals | OwnerApproved, VehicleApproved |
-| Trip | routes, stops, pickup points, schedules, trips, seat layouts, pricing, cancellation policy, commission % | TripCreated, TripCancelled |
-| Booking | seat holds, bookings, passengers, cancellations, QR tickets | SeatsHeld, BookingCreated, BookingConfirmed, BookingCancelled |
-| Payment | PayHere checkout + webhook, refunds, commission, owner payouts | PaymentSucceeded, PaymentFailed, RefundIssued |
-| Tracking | live GPS (SignalR hub, Redis backplane), trip status | TripStarted, TripCompleted |
-| Notification | SMS, push, email; templates in Tamil, English and Sinhala | (consumes events) |
-| Reporting (Phase 8) | read models for admin reports | (consumes events) |
+| Trip | routes, stops, pickup points, schedules, trips, seat layouts, pricing rules, booking fee, airport transfer rates, cancellation policy | TripCreated, TripCancelled |
+| Booking | trip seat inventory, seat holds, bookings, passengers, cancellations, QR tickets, private hire requests and quotes, reviews, promo codes, support tickets | SeatsHeld, BookingCreated, BookingConfirmed, BookingCancelled |
+| Payment | PayHere checkout + webhook, refunds, commission rates, payment settings (cash on/off), owner ledger and payouts | PaymentSucceeded, PaymentFailed, RefundIssued |
+| Tracking | live GPS (SignalR hub, Redis backplane), trip status, location history | TripStarted, TripCompleted |
+| Notification | SMS, push, email; templates in Tamil, English and Sinhala; device tokens; campaigns | (consumes events) |
+| Reporting (Phase 8) | read models for admin reports (booking facts, daily sales) | (consumes events) |
+
+The tables of each database are in [database.md](database.md). A tool, `Payani.DbMigrator`, applies every database's
+migrations and seed data before the services start (Aspire and docker-compose run it for you).
 
 Each service uses Clean Architecture:
 

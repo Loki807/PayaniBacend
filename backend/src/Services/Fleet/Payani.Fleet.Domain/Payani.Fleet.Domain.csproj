@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Payani.Fleet.Domain</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Domain\Payani.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Contracts\Payani.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

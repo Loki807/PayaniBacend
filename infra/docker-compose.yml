@@ -3,7 +3,7 @@
 #   cd infra
 #   cp .env.example .env          # then edit the passwords
 #   docker compose up -d          # SQL Server, RabbitMQ, Redis, Seq (+ creates the databases)
-#   docker compose --profile app up -d --build   # also builds and runs the API gateway in a container
+#   docker compose --profile app up -d --build   # also migrates the databases and runs the services + gateway
 #
 # Do not run this and the Aspire AppHost at the same time: they use the same ports.
 name: payani
@@ -93,6 +93,63 @@ services:
       - seq-data:/data
     restart: unless-stopped
 
+  # One-shot job: applies every service's migrations and seed data, and creates 14 days of demo trips.
+  dbmigrator:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj
+        ASSEMBLY: Payani.DbMigrator
+    image: payani/dbmigrator:local
+    container_name: payani-dbmigrator
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+    environment:
+      DOTNET_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Migrator__DemoTripDays: ${DEMO_TRIP_DAYS:-14}
+      Seq__ServerUrl: http://seq:80
+      ConnectionStrings__identitydb: &sql-identity "Server=sqlserver,1433;Database=IdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__fleetdb: "Server=sqlserver,1433;Database=FleetDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__tripdb: "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__bookingdb: "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__paymentdb: "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+    restart: "no"
+
+  identity-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj
+        ASSEMBLY: Payani.Identity.Api
+    image: payani/identity-api:local
+    container_name: payani-identity-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      ConnectionStrings__identitydb: *sql-identity
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    ports:
+      - "5101:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -102,6 +159,8 @@ services:
     container_name: payani-gateway
     depends_on:
       seq:
+        condition: service_started
+      identity-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
