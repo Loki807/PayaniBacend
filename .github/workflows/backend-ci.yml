@@ -1,0 +1,64 @@
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "infra/**"
+      - ".github/workflows/backend-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "infra/**"
+      - ".github/workflows/backend-ci.yml"
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+
+      - name: Restore
+        run: dotnet restore Payani.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build Payani.slnx --no-restore -c Release
+
+      - name: Unit and gateway tests
+        run: >
+          dotnet test --no-build -c Release
+          --project tests/Payani.BuildingBlocks.Tests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.ApiGateway.Tests
+
+      - name: Integration tests (Testcontainers SQL Server + RabbitMQ)
+        run: dotnet test --no-build -c Release --project tests/Payani.BuildingBlocks.IntegrationTests
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        working-directory: infra
+        run: |
+          cp .env.example .env
+          docker compose --profile app config -q
+      - name: Build gateway image
+        run: docker build -f infra/docker/ApiGateway.Dockerfile backend

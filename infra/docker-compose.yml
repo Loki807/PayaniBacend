@@ -1,0 +1,127 @@
+# Payani local infrastructure (alternative to the Aspire AppHost).
+#
+#   cd infra
+#   cp .env.example .env          # then edit the passwords
+#   docker compose up -d          # SQL Server, RabbitMQ, Redis, Seq (+ creates the databases)
+#   docker compose --profile app up -d --build   # also builds and runs the API gateway in a container
+#
+# Do not run this and the Aspire AppHost at the same time: they use the same ports.
+name: payani
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: payani-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in infra/.env}
+      TZ: Etc/UTC
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # One-shot job: creates IdentityDb, FleetDb, TripDb, BookingDb, PaymentDb, TrackingDb, NotifyDb and ReportDb.
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: payani-sqlserver-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    volumes:
+      - ./sql:/scripts:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - /opt/mssql-tools18/bin/sqlcmd -C -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" -b -i /scripts/00-create-databases.sql
+    restart: "no"
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: payani-rabbitmq
+    hostname: payani-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-payani}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in infra/.env}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    container_name: payani-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:latest
+    container_name: payani-seq
+    environment:
+      ACCEPT_EULA: "Y"
+      # Local development only. For a shared server set SEQ_FIRSTRUN_ADMINPASSWORD instead.
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "5341:80"
+    volumes:
+      - seq-data:/data
+    restart: unless-stopped
+
+  gateway:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/ApiGateway.Dockerfile
+    image: payani/api-gateway:local
+    container_name: payani-gateway
+    depends_on:
+      seq:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      # Service addresses for the gateway; each service container is added in its phase.
+      services__identity-api__http__0: http://identity-api:8080
+      services__fleet-api__http__0: http://fleet-api:8080
+      services__trip-api__http__0: http://trip-api:8080
+      services__booking-api__http__0: http://booking-api:8080
+      services__payment-api__http__0: http://payment-api:8080
+      services__tracking-api__http__0: http://tracking-api:8080
+      services__notification-api__http__0: http://notification-api:8080
+      services__reporting-api__http__0: http://reporting-api:8080
+    ports:
+      - "5100:8080"
+    restart: unless-stopped
+
+volumes:
+  sqlserver-data:
+  rabbitmq-data:
+  redis-data:
+  seq-data:

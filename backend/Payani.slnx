@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Payani.AppHost/Payani.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/src/ApiGateway/">
+    <Project Path="src/ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Payani.BuildingBlocks.Application/Payani.BuildingBlocks.Application.csproj" />
+    <Project Path="src/BuildingBlocks/Payani.BuildingBlocks.Contracts/Payani.BuildingBlocks.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/Payani.BuildingBlocks.Domain/Payani.BuildingBlocks.Domain.csproj" />
+    <Project Path="src/BuildingBlocks/Payani.BuildingBlocks.Infrastructure/Payani.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/Payani.ServiceDefaults/Payani.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Payani.ApiGateway.Tests/Payani.ApiGateway.Tests.csproj" />
+    <Project Path="tests/Payani.BuildingBlocks.IntegrationTests/Payani.BuildingBlocks.IntegrationTests.csproj" />
+    <Project Path="tests/Payani.BuildingBlocks.Tests/Payani.BuildingBlocks.Tests.csproj" />
+  </Folder>
+</Solution>
