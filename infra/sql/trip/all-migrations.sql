@@ -1069,3 +1069,120 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    CREATE TABLE [trip].[FleetDrivers] (
+        [DriverId] uniqueidentifier NOT NULL,
+        [OwnerId] uniqueidentifier NOT NULL,
+        [FullName] nvarchar(120) NOT NULL,
+        [PhoneNumber] varchar(20) NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_FleetDrivers] PRIMARY KEY ([DriverId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    CREATE TABLE [trip].[FleetVehicles] (
+        [VehicleId] uniqueidentifier NOT NULL,
+        [OwnerId] uniqueidentifier NOT NULL,
+        [RegistrationNumber] nvarchar(20) NOT NULL,
+        [VehicleType] tinyint NOT NULL,
+        [SeatCount] int NOT NULL,
+        [HasAirConditioning] bit NOT NULL,
+        [IsActive] bit NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_FleetVehicles] PRIMARY KEY ([VehicleId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    CREATE TABLE [trip].[Operators] (
+        [OwnerId] uniqueidentifier NOT NULL,
+        [BusinessName] nvarchar(150) NOT NULL,
+        [IsActive] bit NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_Operators] PRIMARY KEY ([OwnerId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'DriverId', N'FullName', N'OwnerId', N'PhoneNumber', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[trip].[FleetDrivers]'))
+        SET IDENTITY_INSERT [trip].[FleetDrivers] ON;
+    EXEC(N'INSERT INTO [trip].[FleetDrivers] ([DriverId], [FullName], [OwnerId], [PhoneNumber], [UpdatedAt])
+    VALUES (''20000000-0000-4000-8000-000000000101'', N''Demo Driver'', ''20000000-0000-4000-8000-000000000001'', ''+94770000030'', ''2026-12-01T00:00:00.0000000Z'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'DriverId', N'FullName', N'OwnerId', N'PhoneNumber', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[trip].[FleetDrivers]'))
+        SET IDENTITY_INSERT [trip].[FleetDrivers] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'VehicleId', N'HasAirConditioning', N'IsActive', N'OwnerId', N'RegistrationNumber', N'SeatCount', N'UpdatedAt', N'VehicleType') AND [object_id] = OBJECT_ID(N'[trip].[FleetVehicles]'))
+        SET IDENTITY_INSERT [trip].[FleetVehicles] ON;
+    EXEC(N'INSERT INTO [trip].[FleetVehicles] ([VehicleId], [HasAirConditioning], [IsActive], [OwnerId], [RegistrationNumber], [SeatCount], [UpdatedAt], [VehicleType])
+    VALUES (''20000000-0000-4000-8000-000000000201'', CAST(1 AS bit), CAST(1 AS bit), ''20000000-0000-4000-8000-000000000001'', N''NP ND-1234'', 49, ''2026-12-01T00:00:00.0000000Z'', CAST(1 AS tinyint)),
+    (''20000000-0000-4000-8000-000000000202'', CAST(1 AS bit), CAST(1 AS bit), ''20000000-0000-4000-8000-000000000001'', N''NP PH-5678'', 14, ''2026-12-01T00:00:00.0000000Z'', CAST(2 AS tinyint)),
+    (''20000000-0000-4000-8000-000000000203'', CAST(1 AS bit), CAST(1 AS bit), ''20000000-0000-4000-8000-000000000001'', N''NP PJ-9012'', 8, ''2026-12-01T00:00:00.0000000Z'', CAST(2 AS tinyint))');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'VehicleId', N'HasAirConditioning', N'IsActive', N'OwnerId', N'RegistrationNumber', N'SeatCount', N'UpdatedAt', N'VehicleType') AND [object_id] = OBJECT_ID(N'[trip].[FleetVehicles]'))
+        SET IDENTITY_INSERT [trip].[FleetVehicles] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'OwnerId', N'BusinessName', N'IsActive', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[trip].[Operators]'))
+        SET IDENTITY_INSERT [trip].[Operators] ON;
+    EXEC(N'INSERT INTO [trip].[Operators] ([OwnerId], [BusinessName], [IsActive], [UpdatedAt])
+    VALUES (''20000000-0000-4000-8000-000000000001'', N''Yarl Express'', CAST(1 AS bit), ''2026-12-01T00:00:00.0000000Z'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'OwnerId', N'BusinessName', N'IsActive', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[trip].[Operators]'))
+        SET IDENTITY_INSERT [trip].[Operators] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    CREATE INDEX [IX_FleetDrivers_OwnerId] ON [trip].[FleetDrivers] ([OwnerId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    CREATE INDEX [IX_FleetVehicles_OwnerId] ON [trip].[FleetVehicles] ([OwnerId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261208162014_FleetReadModels'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261208162014_FleetReadModels', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

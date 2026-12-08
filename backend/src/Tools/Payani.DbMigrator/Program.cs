@@ -34,7 +34,6 @@ builder.AddPayaniSqlServer<TrackingDbContext>("trackingdb");
 builder.AddPayaniSqlServer<NotificationDbContext>("notifydb");
 builder.AddPayaniSqlServer<ReportingDbContext>("reportdb");
 
-builder.Services.AddScoped<TripGenerator>();
 builder.Services.AddScoped<DemoTripSeeder>();
 builder.Services.Configure<MigratorOptions>(builder.Configuration.GetSection(MigratorOptions.SectionName));
 builder.Services.AddHostedService<MigrationWorker>();

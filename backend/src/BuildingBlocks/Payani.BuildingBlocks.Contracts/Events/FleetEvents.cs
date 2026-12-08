@@ -17,3 +17,28 @@ public sealed record VehicleApproved(
     int SeatCount,
     bool HasAirConditioning,
     Guid ApprovedByAdminId) : IntegrationEvent;
+
+/// <summary>
+/// An admin approved a driver. Published by Fleet Service. Identity Service links (or creates) the user with this
+/// phone number and gives it the Driver role, so the driver can sign in to the driver app.
+/// </summary>
+public sealed record DriverApproved(
+    Guid DriverId,
+    Guid OwnerId,
+    string FullName,
+    string PhoneNumber,
+    Guid ApprovedByAdminId) : IntegrationEvent;
+
+/// <summary>An admin suspended an owner. Trip Service stops selling their trips. Published by Fleet Service.</summary>
+public sealed record OwnerSuspended(
+    Guid OwnerId,
+    Guid UserId,
+    string Reason,
+    Guid SuspendedByAdminId) : IntegrationEvent;
+
+/// <summary>An admin suspended a vehicle. Trip Service stops scheduling it. Published by Fleet Service.</summary>
+public sealed record VehicleSuspended(
+    Guid VehicleId,
+    Guid OwnerId,
+    string Reason,
+    Guid SuspendedByAdminId) : IntegrationEvent;

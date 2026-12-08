@@ -33,6 +33,8 @@ public sealed class CancellationPolicy : AggregateRoot
 
     public IReadOnlyCollection<CancellationPolicyRule> Rules => _rules.OrderByDescending(rule => rule.MinHoursBeforeDeparture).ToList().AsReadOnly();
 
+    public void MakeDefault(bool isDefault) => IsDefault = isDefault;
+
     public void AddRule(int minHoursBeforeDeparture, decimal refundPercent)
     {
         if (minHoursBeforeDeparture < 0 || refundPercent is < 0 or > 100)

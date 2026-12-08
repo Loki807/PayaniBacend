@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Payani.BuildingBlocks.Application.Abstractions;
 using Payani.BuildingBlocks.Application.Results;
 using Payani.BuildingBlocks.Application.Validation;
 using Payani.BuildingBlocks.Contracts.Events;

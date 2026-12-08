@@ -112,8 +112,8 @@ services:
       Migrator__DemoTripDays: ${DEMO_TRIP_DAYS:-14}
       Seq__ServerUrl: http://seq:80
       ConnectionStrings__identitydb: &sql-identity "Server=sqlserver,1433;Database=IdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__fleetdb: "Server=sqlserver,1433;Database=FleetDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__tripdb: "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__fleetdb: &sql-fleet "Server=sqlserver,1433;Database=FleetDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__tripdb: &sql-trip "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__bookingdb: "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__paymentdb: "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
@@ -150,6 +150,70 @@ services:
       - "5101:8080"
     restart: unless-stopped
 
+  fleet-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj
+        ASSEMBLY: Payani.Fleet.Api
+    image: payani/fleet-api:local
+    container_name: payani-fleet-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      DocumentStorage__RootPath: /app/data/documents
+      ConnectionStrings__fleetdb: *sql-fleet
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    volumes:
+      # Uploaded owner, vehicle and driver documents (NIC, licences, insurance...). Back this volume up.
+      - fleet-documents:/app/data/documents
+    ports:
+      - "5102:8080"
+    restart: unless-stopped
+
+  trip-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj
+        ASSEMBLY: Payani.Trip.Api
+    image: payani/trip-api:local
+    container_name: payani-trip-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      # Nightly trip generation (Hangfire, Sri Lanka time). The dashboard is only served in Development on port 5103.
+      Jobs__GenerateTripsCron: "30 1 * * *"
+      ConnectionStrings__tripdb: *sql-trip
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    ports:
+      - "5103:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -161,6 +225,10 @@ services:
       seq:
         condition: service_started
       identity-api:
+        condition: service_started
+      fleet-api:
+        condition: service_started
+      trip-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
@@ -184,3 +252,4 @@ volumes:
   rabbitmq-data:
   redis-data:
   seq-data:
+  fleet-documents:

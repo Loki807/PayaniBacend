@@ -23,7 +23,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: backend
@@ -57,6 +57,10 @@ jobs:
           --project tests/Payani.Persistence.IntegrationTests
           && dotnet test --no-build -c Release
           --project tests/Payani.Identity.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Fleet.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Trip.IntegrationTests
 
       - name: Migrations, SQL scripts and ER diagrams are up to date
         run: |
@@ -76,7 +80,9 @@ jobs:
           docker compose --profile app config -q
       - name: Build gateway image
         run: docker build -f infra/docker/ApiGateway.Dockerfile backend
-      - name: Build Identity and migrator images
+      - name: Build service and migrator images
         run: |
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj --build-arg ASSEMBLY=Payani.Identity.Api backend
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj --build-arg ASSEMBLY=Payani.Fleet.Api backend
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj --build-arg ASSEMBLY=Payani.Trip.Api backend
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj --build-arg ASSEMBLY=Payani.DbMigrator backend

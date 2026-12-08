@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Payani.Fleet.Api</RootNamespace>
+    <UserSecretsId>payani-fleet-5d1e8a72</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.ServiceDefaults\Payani.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Payani.Fleet.Infrastructure\Payani.Fleet.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

@@ -11,6 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Infrastructure\Payani.BuildingBlocks.Infrastructure.csproj" />
-    <ProjectReference Include="..\Payani.Fleet.Domain\Payani.Fleet.Domain.csproj" />
+    <ProjectReference Include="..\Payani.Fleet.Application\Payani.Fleet.Application.csproj" />
   </ItemGroup>
 </Project>

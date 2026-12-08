@@ -80,6 +80,32 @@ public sealed class Schedule : AggregateRoot
 
     public void AssignDefaultDriver(Guid? driverId) => DefaultDriverId = driverId;
 
+    /// <summary>Changes apply to trips generated from now on; trips that already exist keep their time and price.</summary>
+    public void Update(TimeOnly departureTimeLocal, int durationMinutes, DaysOfWeek days, decimal seatPrice, bool hasAirConditioning, DateOnly? validTo)
+    {
+        if (days == DaysOfWeek.None)
+        {
+            throw new DomainException("schedule.days", "Pick at least one day.");
+        }
+
+        if (seatPrice <= 0 || durationMinutes <= 0)
+        {
+            throw new DomainException("schedule.values", "Price and duration must be positive.");
+        }
+
+        if (validTo is { } end && end < ValidFrom)
+        {
+            throw new DomainException("schedule.valid_to", "The end date must be after the start date.");
+        }
+
+        DepartureTimeLocal = departureTimeLocal;
+        DurationMinutes = durationMinutes;
+        Days = days;
+        SeatPrice = seatPrice;
+        HasAirConditioning = hasAirConditioning;
+        ValidTo = validTo;
+    }
+
     public void End(DateOnly lastServiceDate) => ValidTo = lastServiceDate;
 
     public void Deactivate() => IsActive = false;

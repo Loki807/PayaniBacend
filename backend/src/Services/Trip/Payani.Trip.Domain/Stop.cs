@@ -64,6 +64,24 @@ public sealed class Stop : AggregateRoot
 
     public void Rename(LocalizedName name) => (NameEn, NameTa, NameSi) = (name.En, name.Ta, name.Si);
 
+    public void Update(LocalizedName name, string district, StopType type, decimal latitude, decimal longitude, string? airportCode)
+    {
+        Rename(name);
+        District = district.Trim();
+        StopType = type;
+        Latitude = latitude;
+        Longitude = longitude;
+        AirportCode = string.IsNullOrWhiteSpace(airportCode) ? null : airportCode.Trim().ToUpperInvariant();
+    }
+
+    public PickupPoint UpdatePickupPoint(Guid pickupPointId, LocalizedName name, string? landmark, decimal latitude, decimal longitude, bool isActive)
+    {
+        var point = _pickupPoints.SingleOrDefault(existing => existing.Id == pickupPointId)
+            ?? throw new DomainException("stop.pickup_not_found", "Pickup point was not found on this stop.");
+        point.Update(name, landmark, latitude, longitude, isActive);
+        return point;
+    }
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;
@@ -89,6 +107,15 @@ public sealed class PickupPoint : AuditableEntity
         Longitude = longitude;
         SortOrder = sortOrder;
         IsActive = true;
+    }
+
+    internal void Update(LocalizedName name, string? landmark, decimal latitude, decimal longitude, bool isActive)
+    {
+        (NameEn, NameTa, NameSi) = (name.En, name.Ta, name.Si);
+        Landmark = string.IsNullOrWhiteSpace(landmark) ? null : landmark.Trim();
+        Latitude = latitude;
+        Longitude = longitude;
+        IsActive = isActive;
     }
 
     public Guid StopId { get; private set; }

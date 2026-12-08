@@ -44,8 +44,8 @@ flowchart LR
 | Service | Owns | Main events published |
 |---|---|---|
 | Identity | users, phone OTP, refresh tokens, saved passengers, admin users and roles, admin audit log | UserRegistered |
-| Fleet | owners, vehicles, drivers, documents, approvals | OwnerApproved, VehicleApproved |
-| Trip | routes, stops, pickup points, schedules, trips, seat layouts, pricing rules, booking fee, airport transfer rates, cancellation policy | TripCreated, TripCancelled |
+| Fleet | owners, vehicles, drivers, documents, approvals | OwnerApproved, OwnerSuspended, VehicleApproved, VehicleSuspended, DriverApproved |
+| Trip | routes, stops, pickup points, schedules, trips, seat layouts, pricing rules, booking fee, airport transfer rates, cancellation policy; read copies of approved operators, vehicles and drivers; nightly trip generation (Hangfire) | TripCreated, TripCancelled |
 | Booking | trip seat inventory, seat holds, bookings, passengers, cancellations, QR tickets, private hire requests and quotes, reviews, promo codes, support tickets | SeatsHeld, BookingCreated, BookingConfirmed, BookingCancelled |
 | Payment | PayHere checkout + webhook, refunds, commission rates, payment settings (cash on/off), owner ledger and payouts | PaymentSucceeded, PaymentFailed, RefundIssued |
 | Tracking | live GPS (SignalR hub, Redis backplane), trip status, location history | TripStarted, TripCompleted |
@@ -104,7 +104,7 @@ Double booking is prevented three ways: the Redis hold (`SET NX` with a 10-minut
 All events live in `Payani.BuildingBlocks.Contracts.Events` and inherit `IntegrationEvent`
 (`EventId`, `OccurredAtUtc`, `CorrelationId`):
 
-UserRegistered, OwnerApproved, VehicleApproved, TripCreated, TripCancelled, SeatsHeld, BookingCreated,
+UserRegistered, OwnerApproved, OwnerSuspended, VehicleApproved, VehicleSuspended, DriverApproved, TripCreated, TripCancelled, SeatsHeld, BookingCreated,
 PaymentSucceeded, PaymentFailed, BookingConfirmed, BookingCancelled, RefundIssued, TripStarted, TripCompleted.
 
 Rules: events are immutable records; add fields, never rename or remove them (old consumers must keep working).

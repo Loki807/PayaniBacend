@@ -384,6 +384,115 @@ namespace Payani.Trip.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Payani.Trip.Domain.FleetDriver", b =>
+                {
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("DriverId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("FleetDrivers", "trip");
+
+                    b.HasData(
+                        new
+                        {
+                            DriverId = new Guid("20000000-0000-4000-8000-000000000101"),
+                            FullName = "Demo Driver",
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            PhoneNumber = "+94770000030",
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
+            modelBuilder.Entity("Payani.Trip.Domain.FleetVehicle", b =>
+                {
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("HasAirConditioning")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RegistrationNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SeatCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("VehicleType")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("VehicleId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("FleetVehicles", "trip");
+
+                    b.HasData(
+                        new
+                        {
+                            VehicleId = new Guid("20000000-0000-4000-8000-000000000201"),
+                            HasAirConditioning = true,
+                            IsActive = true,
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            RegistrationNumber = "NP ND-1234",
+                            SeatCount = 49,
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            VehicleType = (byte)1
+                        },
+                        new
+                        {
+                            VehicleId = new Guid("20000000-0000-4000-8000-000000000202"),
+                            HasAirConditioning = true,
+                            IsActive = true,
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            RegistrationNumber = "NP PH-5678",
+                            SeatCount = 14,
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            VehicleType = (byte)2
+                        },
+                        new
+                        {
+                            VehicleId = new Guid("20000000-0000-4000-8000-000000000203"),
+                            HasAirConditioning = true,
+                            IsActive = true,
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            RegistrationNumber = "NP PJ-9012",
+                            SeatCount = 8,
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            VehicleType = (byte)2
+                        });
+                });
+
             modelBuilder.Entity("Payani.Trip.Domain.LayoutSeat", b =>
                 {
                     b.Property<Guid>("LayoutId")
@@ -1216,6 +1325,36 @@ namespace Payani.Trip.Infrastructure.Persistence.Migrations
                             LadiesOnly = false,
                             SeatNumber = "14",
                             SeatType = (byte)1
+                        });
+                });
+
+            modelBuilder.Entity("Payani.Trip.Domain.Operator", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("OwnerId");
+
+                    b.ToTable("Operators", "trip");
+
+                    b.HasData(
+                        new
+                        {
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            BusinessName = "Yarl Express",
+                            IsActive = true,
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 

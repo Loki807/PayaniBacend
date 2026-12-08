@@ -1,7 +1,7 @@
 using MassTransit;
-using Payani.Identity.Application.Abstractions;
+using Payani.BuildingBlocks.Application.Abstractions;
 
-namespace Payani.Identity.Infrastructure.Messaging;
+namespace Payani.BuildingBlocks.Infrastructure.Messaging;
 
 /// <summary>Publishes through MassTransit's scoped publish endpoint, which writes to the EF Core outbox.</summary>
 public sealed class OutboxEventPublisher(IPublishEndpoint publishEndpoint) : IIntegrationEventPublisher

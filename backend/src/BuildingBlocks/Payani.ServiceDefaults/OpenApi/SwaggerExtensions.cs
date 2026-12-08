@@ -39,7 +39,11 @@ public static class SwaggerExtensions
                 [new OpenApiSecuritySchemeReference(BearerScheme, document)] = [],
             });
 
-            options.CustomSchemaIds(type => type.FullName?.Replace('+', '.'));
+            options.CustomSchemaIds(OpenApiNaming.SchemaId);
+            options.CustomOperationIds(OpenApiNaming.OperationId);
+            options.SchemaFilter<EnumNamesSchemaFilter>();
+            options.SupportNonNullableReferenceTypes();
+            options.NonNullableReferenceTypesAsRequired();
         });
 
         return builder;

@@ -24,7 +24,44 @@ internal static class TripSeed
         SeedLayouts(modelBuilder);
         SeedSchedules(modelBuilder);
         SeedCommercialRules(modelBuilder);
+        SeedFleetCopies(modelBuilder);
     }
+
+    /// <summary>The demo owner, vehicles and driver as Fleet Service approved them (normally filled by events).</summary>
+    private static void SeedFleetCopies(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Operator>().HasData(new
+        {
+            OwnerId = DemoData.Fleet.Owner,
+            BusinessName = "Yarl Express",
+            IsActive = true,
+            UpdatedAt = SeededAt,
+        });
+        modelBuilder.Entity<FleetVehicle>().HasData(
+            FleetVehicleRow(DemoData.Fleet.Bus, "NP ND-1234", VehicleType.Bus, 49),
+            FleetVehicleRow(DemoData.Fleet.SharedVan, "NP PH-5678", VehicleType.Van, 14),
+            FleetVehicleRow(DemoData.Fleet.PrivateVan, "NP PJ-9012", VehicleType.Van, 8));
+        modelBuilder.Entity<FleetDriver>().HasData(new
+        {
+            DriverId = DemoData.Fleet.Driver,
+            OwnerId = DemoData.Fleet.Owner,
+            FullName = "Demo Driver",
+            PhoneNumber = DemoData.Phones.Driver,
+            UpdatedAt = SeededAt,
+        });
+    }
+
+    private static object FleetVehicleRow(Guid id, string plate, VehicleType type, int seats) => new
+    {
+        VehicleId = id,
+        OwnerId = DemoData.Fleet.Owner,
+        RegistrationNumber = plate,
+        VehicleType = type,
+        SeatCount = seats,
+        HasAirConditioning = true,
+        IsActive = true,
+        UpdatedAt = SeededAt,
+    };
 
     private static void SeedStops(ModelBuilder modelBuilder)
     {

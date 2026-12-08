@@ -76,6 +76,37 @@ public sealed class Route : AggregateRoot
         return routeStop;
     }
 
+    public void Update(string name, decimal distanceKm, int durationMinutes)
+    {
+        if (string.IsNullOrWhiteSpace(name) || distanceKm <= 0 || durationMinutes <= 0)
+        {
+            throw new DomainException("route.values", "Name, distance and duration are required.");
+        }
+
+        Name = name.Trim();
+        DistanceKm = distanceKm;
+        EstimatedDurationMinutes = durationMinutes;
+    }
+
+    /// <summary>
+    /// Sets the stops in travel order. The first must be the origin and the last the destination.
+    /// The caller removes the old rows first (their keys are reused).
+    /// </summary>
+    public void SetStops(IReadOnlyList<(Guid StopId, int MinutesFromStart, decimal DistanceFromStartKm, bool AllowsPickup, bool AllowsDrop)> stops)
+    {
+        ArgumentNullException.ThrowIfNull(stops);
+        if (stops.Count < 2 || stops[^1].StopId != ToStopId)
+        {
+            throw new DomainException("route.last_stop", "The last stop must be the route's destination.");
+        }
+
+        _stops.Clear();
+        foreach (var stop in stops)
+        {
+            AddStop(stop.StopId, stop.MinutesFromStart, stop.DistanceFromStartKm, stop.AllowsPickup, stop.AllowsDrop);
+        }
+    }
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;

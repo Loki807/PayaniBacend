@@ -4,6 +4,12 @@
     <NoWarn>$(NoWarn);CA1861</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="Hangfire.SqlServer" />
+    <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -11,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Infrastructure\Payani.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Payani.Trip.Application\Payani.Trip.Application.csproj" />
     <ProjectReference Include="..\Payani.Trip.Domain\Payani.Trip.Domain.csproj" />
   </ItemGroup>
 </Project>

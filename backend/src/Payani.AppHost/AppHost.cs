@@ -51,6 +51,8 @@ foreach (var database in databases.Values)
 // (gateway 5100, services 5101-5108).
 var services = new PayaniServiceRegistry(builder, databases, rabbitMq, redis, seq, jwtSigningKey, migrator);
 services.Add("identity", "../Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj", "identitydb");
+services.Add("fleet", "../Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj", "fleetdb");
+services.Add("trip", "../Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj", "tripdb");
 
 // ---- API gateway (the only entry point for the apps) ----
 builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")
