@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Payani.Reporting.Infrastructure</RootNamespace>
+    <NoWarn>$(NoWarn);CA1861</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Infrastructure\Payani.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Payani.Reporting.Domain\Payani.Reporting.Domain.csproj" />
+  </ItemGroup>
+</Project>

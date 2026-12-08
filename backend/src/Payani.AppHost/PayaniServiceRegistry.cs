@@ -4,7 +4,8 @@ namespace Payani.AppHost;
 
 /// <summary>
 /// Wires a Payani microservice into the AppHost with the same conventions every time: its own database,
-/// RabbitMQ, Redis, Seq, the shared JWT key and a readiness health check. The gateway then gets a
+/// RabbitMQ, Redis, Seq, the shared JWT key and a readiness health check. It starts only after the database
+/// migrator has finished. The gateway then gets a
 /// service-discovery reference to it named "{service}-api".
 /// </summary>
 internal sealed class PayaniServiceRegistry(
@@ -13,7 +14,8 @@ internal sealed class PayaniServiceRegistry(
     IResourceBuilder<RabbitMQServerResource> rabbitMq,
     IResourceBuilder<RedisResource> redis,
     IResourceBuilder<SeqResource> seq,
-    IResourceBuilder<ParameterResource> jwtSigningKey)
+    IResourceBuilder<ParameterResource> jwtSigningKey,
+    IResourceBuilder<DotnetProjectResource> migrator)
 {
     private readonly List<IResourceBuilder<DotnetProjectResource>> _services = [];
 
@@ -36,6 +38,8 @@ internal sealed class PayaniServiceRegistry(
             .WithReference(redis).WaitFor(redis)
             .WithReference(seq)
             .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+            .WithEnvironment("Database__MigrateOnStartup", "false")
+            .WaitForCompletion(migrator)
             .WithHttpHealthCheck("/health/ready");
 
         _services.Add(service);
@@ -58,7 +62,7 @@ internal static class PayaniServiceRegistryExtensions
     }
 
     /// <summary>
-    /// A random 64-character signing key, generated on first run and saved in the AppHost's user-secrets,
+    /// A random 64-character signing key, generated on first run and saved in ~/.aspire/secrets,
     /// so tokens survive restarts. Set Parameters:jwt-signing-key yourself to share it with other tools.
     /// </summary>
     public static IResourceBuilder<ParameterResource> AddJwtSigningKeyParameter(this IDistributedApplicationBuilder builder) =>

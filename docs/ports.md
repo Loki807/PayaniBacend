@@ -4,6 +4,7 @@
 |---|---|---|
 | **API gateway** (the only address the apps use) | 5100 | http://localhost:5100 |
 | Identity Service | 5101 | http://localhost:5101/swagger |
+| Database migrator (`dbmigrator`) | none | runs once, then exits |
 | Fleet Service | 5102 | http://localhost:5102/swagger |
 | Trip Service | 5103 | http://localhost:5103/swagger |
 | Booking Service | 5104 | http://localhost:5104/swagger |

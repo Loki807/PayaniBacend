@@ -12,9 +12,50 @@
     <Project Path="src/BuildingBlocks/Payani.BuildingBlocks.Infrastructure/Payani.BuildingBlocks.Infrastructure.csproj" />
     <Project Path="src/BuildingBlocks/Payani.ServiceDefaults/Payani.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Booking/">
+    <Project Path="src/Services/Booking/Payani.Booking.Domain/Payani.Booking.Domain.csproj" />
+    <Project Path="src/Services/Booking/Payani.Booking.Infrastructure/Payani.Booking.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Fleet/">
+    <Project Path="src/Services/Fleet/Payani.Fleet.Domain/Payani.Fleet.Domain.csproj" />
+    <Project Path="src/Services/Fleet/Payani.Fleet.Infrastructure/Payani.Fleet.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Identity/">
+    <Project Path="src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj" />
+    <Project Path="src/Services/Identity/Payani.Identity.Application/Payani.Identity.Application.csproj" />
+    <Project Path="src/Services/Identity/Payani.Identity.Domain/Payani.Identity.Domain.csproj" />
+    <Project Path="src/Services/Identity/Payani.Identity.Infrastructure/Payani.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Notification/">
+    <Project Path="src/Services/Notification/Payani.Notification.Domain/Payani.Notification.Domain.csproj" />
+    <Project Path="src/Services/Notification/Payani.Notification.Infrastructure/Payani.Notification.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Payment/">
+    <Project Path="src/Services/Payment/Payani.Payment.Domain/Payani.Payment.Domain.csproj" />
+    <Project Path="src/Services/Payment/Payani.Payment.Infrastructure/Payani.Payment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Reporting/">
+    <Project Path="src/Services/Reporting/Payani.Reporting.Domain/Payani.Reporting.Domain.csproj" />
+    <Project Path="src/Services/Reporting/Payani.Reporting.Infrastructure/Payani.Reporting.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Tracking/">
+    <Project Path="src/Services/Tracking/Payani.Tracking.Domain/Payani.Tracking.Domain.csproj" />
+    <Project Path="src/Services/Tracking/Payani.Tracking.Infrastructure/Payani.Tracking.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Trip/">
+    <Project Path="src/Services/Trip/Payani.Trip.Domain/Payani.Trip.Domain.csproj" />
+    <Project Path="src/Services/Trip/Payani.Trip.Infrastructure/Payani.Trip.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Tools/">
+    <Project Path="src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Payani.ApiGateway.Tests/Payani.ApiGateway.Tests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.IntegrationTests/Payani.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.Tests/Payani.BuildingBlocks.Tests.csproj" />
+    <Project Path="tests/Payani.Identity.IntegrationTests/Payani.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Payani.Persistence.IntegrationTests/Payani.Persistence.IntegrationTests.csproj" />
+    <Project Path="tests/Payani.Services.Domain.Tests/Payani.Services.Domain.Tests.csproj" />
   </Folder>
 </Solution>

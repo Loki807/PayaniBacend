@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Payani.Identity.Api</RootNamespace>
+    <UserSecretsId>payani-identity-2b7c9e40</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.ServiceDefaults\Payani.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Payani.Identity.Infrastructure\Payani.Identity.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

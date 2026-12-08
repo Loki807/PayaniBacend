@@ -16,7 +16,7 @@ public sealed class GatewayRateLimitingOptions
     public int GlobalWindowSeconds { get; set; } = 60;
 
     /// <summary>OTP requests per window per IP address (Identity Service also limits per phone number).</summary>
-    public int OtpPermitLimit { get; set; } = 5;
+    public int OtpPermitLimit { get; set; } = 10;
 
     public int OtpWindowSeconds { get; set; } = 300;
 

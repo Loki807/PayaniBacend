@@ -3,9 +3,9 @@ using Payani.AppHost;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // ---- Secrets ----
-// The SQL Server and RabbitMQ passwords and the JWT key are generated on first run and saved in the AppHost's
-// user-secrets (Parameters:sqlserver-password, Parameters:rabbitmq-password, Parameters:jwt-signing-key).
-// Set them yourself with dotnet user-secrets to use known values.
+// The SQL Server and RabbitMQ passwords and the JWT key are generated on first run and saved in your
+// user profile (~/.aspire/secrets/payani-apphost-*/Development.json): sqlserver-password, rabbitmq-password, jwt-signing-key.
+// To use known values instead, set Parameters:<name> with dotnet user-secrets (user-secrets win).
 var rabbitUser = builder.AddParameter("rabbitmq-user", "payani");
 var jwtSigningKey = builder.AddJwtSigningKeyParameter();
 
@@ -16,9 +16,11 @@ var sqlServer = builder.AddSqlServer(PayaniResources.SqlServer, port: 1433)
     .WithLifetime(ContainerLifetime.Persistent);
 
 // One SQL Server instance, one database per service (no service reads another service's database).
+// Same settings as infra/sql/00-create-databases.sql: UTF-8 collation (Tamil and Sinhala) and read-committed snapshot.
 var databases = PayaniResources.Databases.ToDictionary(
     database => database.ResourceName,
-    database => sqlServer.AddDatabase(database.ResourceName, database.DatabaseName));
+    database => sqlServer.AddDatabase(database.ResourceName, database.DatabaseName)
+        .WithCreationScript(PayaniResources.CreateDatabaseScript(database.DatabaseName)));
 
 var rabbitMq = builder.AddRabbitMQ(PayaniResources.RabbitMq, userName: rabbitUser, port: 5672)
     .WithManagementPlugin(port: 15672)
@@ -33,11 +35,22 @@ var seq = builder.AddSeq(PayaniResources.Seq, port: 5341)
     .WithDataVolume("payani-seq-data")
     .WithLifetime(ContainerLifetime.Persistent);
 
+// ---- Database migrator ----
+// Applies the migrations and seed data of all eight databases, creates 14 days of demo trips, then exits.
+// Every service waits for it to finish, so services never migrate on their own under Aspire.
+var migrator = builder.AddDotnetProject(PayaniResources.Migrator, "../Tools/Payani.DbMigrator/Payani.DbMigrator.csproj")
+    .WithReference(seq)
+    .WithEnvironment("Migrator__DemoTripDays", "14");
+foreach (var database in databases.Values)
+{
+    migrator.WithReference(database).WaitFor(database);
+}
+
 // ---- Services ----
-// Each service project is added here in its phase, for example:
-// services.Add("identity", "../Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj", "identitydb");
-// Ports come from each project's Properties/launchSettings.json (gateway 5100, services 5101-5108).
-var services = new PayaniServiceRegistry(builder, databases, rabbitMq, redis, seq, jwtSigningKey);
+// Each service project is added here in its phase. Ports come from each project's Properties/launchSettings.json
+// (gateway 5100, services 5101-5108).
+var services = new PayaniServiceRegistry(builder, databases, rabbitMq, redis, seq, jwtSigningKey, migrator);
+services.Add("identity", "../Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj", "identitydb");
 
 // ---- API gateway (the only entry point for the apps) ----
 builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")

@@ -16,9 +16,14 @@ public static class ModelBuilderExtensions
         value => value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : value);
 
     /// <summary>
-    /// Applies the Payani conventions to every entity: soft-delete query filter, rowversion on aggregates,
-    /// audit column sizes and UTC <see cref="DateTime"/> values.
+    /// Applies the Payani conventions to every entity: ids created by the domain, soft-delete query filter,
+    /// rowversion on aggregates, audit column sizes and UTC <see cref="DateTime"/> values.
     /// </summary>
+    /// <remarks>
+    /// Domain objects get their <see cref="Entity.Id"/> in their constructor, so EF Core must not treat a set id as
+    /// "already saved": with the default (client-generated) setting, a child added through a navigation, such as a
+    /// saved passenger added to a user, would be sent as an UPDATE instead of an INSERT.
+    /// </remarks>
     public static ModelBuilder ApplyPayaniConventions(this ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -27,6 +32,11 @@ public static class ModelBuilderExtensions
         {
             var clrType = entityType.ClrType;
             var builder = modelBuilder.Entity(clrType);
+
+            if (typeof(Entity).IsAssignableFrom(clrType) && entityType.BaseType is null)
+            {
+                builder.Property(nameof(Entity.Id)).ValueGeneratedNever();
+            }
 
             if (typeof(ISoftDeletable).IsAssignableFrom(clrType) && entityType.BaseType is null)
             {

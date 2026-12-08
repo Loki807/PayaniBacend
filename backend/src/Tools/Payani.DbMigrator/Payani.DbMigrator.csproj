@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <RootNamespace>Payani.DbMigrator</RootNamespace>
+    <UserSecretsId>payani-dbmigrator</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Payani.ServiceDefaults\Payani.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Services\Identity\Payani.Identity.Infrastructure\Payani.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Fleet\Payani.Fleet.Infrastructure\Payani.Fleet.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Trip\Payani.Trip.Infrastructure\Payani.Trip.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Booking\Payani.Booking.Infrastructure\Payani.Booking.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Payment\Payani.Payment.Infrastructure\Payani.Payment.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Tracking\Payani.Tracking.Infrastructure\Payani.Tracking.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Notification\Payani.Notification.Infrastructure\Payani.Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Reporting\Payani.Reporting.Infrastructure\Payani.Reporting.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Payani.Persistence.IntegrationTests" />
+  </ItemGroup>
+</Project>

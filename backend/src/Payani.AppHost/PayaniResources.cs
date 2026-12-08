@@ -8,6 +8,7 @@ internal static class PayaniResources
     public const string Redis = "redis";
     public const string Seq = "seq";
     public const string Gateway = "gateway";
+    public const string Migrator = "dbmigrator";
 
     /// <summary>Every service database. The SQL scripts in infra/sql create the same databases.</summary>
     public static readonly IReadOnlyList<ServiceDatabase> Databases =
@@ -21,6 +22,18 @@ internal static class PayaniResources
         new("notifydb", "NotifyDb"),
         new("reportdb", "ReportDb"),
     ];
+
+    /// <summary>Creates the database if it is missing, with the UTF-8 collation and read-committed snapshot.</summary>
+    public static string CreateDatabaseScript(string databaseName) => $"""
+        IF DB_ID(N'{databaseName}') IS NULL
+        BEGIN
+            CREATE DATABASE [{databaseName}] COLLATE Latin1_General_100_CI_AS_SC_UTF8;
+        END;
+        IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'{databaseName}' AND is_read_committed_snapshot_on = 0)
+        BEGIN
+            ALTER DATABASE [{databaseName}] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
+        END;
+        """;
 }
 
 internal sealed record ServiceDatabase(string ResourceName, string DatabaseName);

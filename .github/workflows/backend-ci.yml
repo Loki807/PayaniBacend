@@ -46,9 +46,23 @@ jobs:
           --project tests/Payani.BuildingBlocks.Tests
           && dotnet test --no-build -c Release
           --project tests/Payani.ApiGateway.Tests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Services.Domain.Tests
 
-      - name: Integration tests (Testcontainers SQL Server + RabbitMQ)
-        run: dotnet test --no-build -c Release --project tests/Payani.BuildingBlocks.IntegrationTests
+      - name: Integration tests (Testcontainers SQL Server, RabbitMQ, Redis)
+        run: >
+          dotnet test --no-build -c Release
+          --project tests/Payani.BuildingBlocks.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Persistence.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Identity.IntegrationTests
+
+      - name: Migrations, SQL scripts and ER diagrams are up to date
+        run: |
+          ../infra/sql/generate-scripts.sh
+          dotnet run --project src/Tools/Payani.DbMigrator -- --write-er-docs
+          git diff --ignore-cr-at-eol --exit-code -- ../infra/sql ../docs/database-er.md
 
   docker-compose:
     runs-on: ubuntu-latest
@@ -62,3 +76,7 @@ jobs:
           docker compose --profile app config -q
       - name: Build gateway image
         run: docker build -f infra/docker/ApiGateway.Dockerfile backend
+      - name: Build Identity and migrator images
+        run: |
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj --build-arg ASSEMBLY=Payani.Identity.Api backend
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj --build-arg ASSEMBLY=Payani.DbMigrator backend
