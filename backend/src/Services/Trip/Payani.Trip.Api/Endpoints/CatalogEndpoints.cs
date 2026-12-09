@@ -1,5 +1,6 @@
 using Payani.BuildingBlocks.Application.Abstractions;
 using Payani.BuildingBlocks.Contracts.Common;
+using Payani.BuildingBlocks.Contracts.Trips;
 using Payani.ServiceDefaults.Http;
 using Payani.Trip.Application.Catalog;
 using Payani.Trip.Domain;
@@ -40,6 +41,13 @@ public static class CatalogEndpoints
             .WithSummary("Trip detail: stops with times, pickup points, seat layout, fares and cancellation policy")
             .Produces<TripDetail>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        trip.MapGet("/trips/{tripId:guid}/quote", async (Guid tripId, Guid? fromStopId, Guid? toStopId, string? lang, HttpContext http, ICurrentUser user, SegmentQuoteService service, CancellationToken cancellationToken) =>
+                (await service.QuoteAsync(tripId, fromStopId, toStopId, RequestLanguage.Resolve(http, user, lang), cancellationToken)).ToHttpResult())
+            .WithSummary("Price, sellable seats, pickup and drop points and refund rules for part of a trip (used by Booking Service)")
+            .Produces<TripSegmentQuote>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         trip.MapGet("/transfers", async (Guid airportStopId, Guid? destinationStopId, int? passengers, string? lang, HttpContext http, ICurrentUser user, CatalogService service, CancellationToken cancellationToken) =>
                 Results.Ok(await service.QuoteTransfersAsync(new TransferQuery(airportStopId, destinationStopId, Math.Max(passengers ?? 1, 1)), RequestLanguage.Resolve(http, user, lang), cancellationToken)))

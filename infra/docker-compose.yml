@@ -114,8 +114,8 @@ services:
       ConnectionStrings__identitydb: &sql-identity "Server=sqlserver,1433;Database=IdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__fleetdb: &sql-fleet "Server=sqlserver,1433;Database=FleetDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__tripdb: &sql-trip "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__bookingdb: "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__paymentdb: "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__bookingdb: &sql-booking "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__paymentdb: &sql-payment "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
@@ -214,6 +214,78 @@ services:
       - "5103:8080"
     restart: unless-stopped
 
+  booking-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj
+        ASSEMBLY: Payani.Booking.Api
+    image: payani/booking-api:local
+    container_name: payani-booking-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      trip-api:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      # Seat holds last 10 minutes; unpaid bookings are expired every minute (Hangfire).
+      Booking__HoldMinutes: "10"
+      services__trip-api__http__0: http://trip-api:8080
+      ConnectionStrings__bookingdb: *sql-booking
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    ports:
+      - "5104:8080"
+    restart: unless-stopped
+
+  payment-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj
+        ASSEMBLY: Payani.Payment.Api
+    image: payani/payment-api:local
+    container_name: payani-payment-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      # Simulator needs no PayHere account (Development only). For the sandbox set PAYHERE_MODE=Sandbox and the
+      # PAYHERE_* values in infra/.env; NotifyUrl must be reachable from the internet (for example an ngrok URL).
+      PayHere__Mode: ${PAYHERE_MODE:-Simulator}
+      PayHere__MerchantId: ${PAYHERE_MERCHANT_ID:-}
+      PayHere__MerchantSecret: ${PAYHERE_MERCHANT_SECRET:-}
+      PayHere__AppId: ${PAYHERE_APP_ID:-}
+      PayHere__AppSecret: ${PAYHERE_APP_SECRET:-}
+      PayHere__NotifyUrl: ${PAYHERE_NOTIFY_URL:-}
+      PayHere__PublicBaseUrl: http://localhost:5100
+      ConnectionStrings__paymentdb: *sql-payment
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    ports:
+      - "5105:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -229,6 +301,10 @@ services:
       fleet-api:
         condition: service_started
       trip-api:
+        condition: service_started
+      booking-api:
+        condition: service_started
+      payment-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

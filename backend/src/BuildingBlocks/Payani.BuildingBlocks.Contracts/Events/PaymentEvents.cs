@@ -24,3 +24,12 @@ public sealed record RefundIssued(
     decimal Amount,
     string Currency,
     string ProviderReference) : IntegrationEvent;
+
+/// <summary>
+/// An admin changed which payment methods are allowed. Booking Service keeps a copy, so it can refuse cash bookings
+/// without calling Payment Service.
+/// </summary>
+public sealed record PaymentSettingsChanged(
+    bool CashEnabled,
+    bool PayHereEnabled,
+    decimal CashLimitPerBooking) : IntegrationEvent;

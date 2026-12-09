@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Http;
 using Payani.BuildingBlocks.Application.Abstractions;
 
-namespace Payani.Trip.Api.Endpoints;
+namespace Payani.ServiceDefaults.Http;
 
 /// <summary>
 /// Language for stop names: the ?lang= query value, then the signed-in user's language, then Accept-Language,
 /// then English. Payani supports en, ta and si.
 /// </summary>
-internal static class RequestLanguage
+public static class RequestLanguage
 {
     private static readonly string[] Supported = ["en", "ta", "si"];
 

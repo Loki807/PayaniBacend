@@ -73,31 +73,44 @@ Dependencies point inwards: Api → Application → Domain; Infrastructure → A
 sequenceDiagram
     autonumber
     participant C as Customer app
+    participant T as Trip
     participant B as Booking
     participant R as Redis
     participant P as Payment
     participant PH as PayHere
     participant N as Notification
 
-    C->>B: Hold seats A1, A2 on trip T
-    B->>R: SET hold:T:A1, hold:T:A2 NX EX 600
-    B-->>C: Hold id, expires in 10 min
-    C->>B: Passenger details, pickup, pay with PayHere
-    B->>B: Booking (Pending) + BookingCreated (outbox)
-    B-->>C: Checkout data
+    C->>B: Hold seats 5, 6 on trip T
+    B->>T: Segment quote (fare, seats, points, refund rules)
+    B->>R: Lua: all seats free? SET each with 10 min TTL
+    B-->>C: Hold id, price, expires in 10 min
+    C->>B: Passengers, pickup point, PayHere
+    B->>B: Booking Pending + BookedSeats (unique TripId+SeatNo) + BookingCreated (outbox)
+    B-->>P: BookingCreated (charge copy)
+    C->>P: POST /api/payment/checkout
+    P-->>C: Signed PayHere form fields
     C->>PH: Pay
-    PH->>P: notify webhook (signed)
-    P->>P: Verify md5sig, idempotent on order id
+    PH->>P: notify_url (md5sig checked, stored once)
     P-->>B: PaymentSucceeded
-    B->>B: Confirm seats (unique TripId+SeatNo), BookingConfirmed
-    B->>R: Delete holds
+    B->>B: Confirm, QR tickets, BookingConfirmed
+    B->>R: Release the hold
+    B-->>P: BookingConfirmed (fare and commission on the operator ledger)
     B-->>N: BookingConfirmed
-    N-->>C: SMS + push + QR ticket
-    Note over B,P: PaymentFailed or hold expiry (Hangfire job) → release seats, BookingCancelled
+    Note over B: Hangfire every minute: Pending past hold + 2 min → Expired, seats freed, BookingCancelled (refund 0)
+    Note over B,P: Payment after expiry → BookingCancelled with a full refund → Payment refunds through PayHere
 ```
 
-Double booking is prevented three ways: the Redis hold (`SET NX` with a 10-minute expiry), a unique index on
-`(TripId, SeatNo)` for confirmed seats, and optimistic concurrency (`rowversion`) on the trip's seat inventory.
+Cash-to-driver bookings skip the payment steps: Booking confirms them at once (when cash is switched on and the
+total is under the cash limit), and Payment records the commission when they are confirmed and the cash the
+operator holds when it is collected.
+
+Double booking is prevented three ways: the Redis hold (an atomic Lua script with a 10-minute expiry), a unique
+index on `(TripId, SeatNo)` for active booked seats, and optimistic concurrency (`rowversion`) on the trip's seat
+inventory. Seats are held for the whole trip; the fare is priced for the part of the route travelled.
+
+Refunds: the customer gets the policy percent of the fare paid (seat fares less discount) for the notice given;
+the booking fee is not refunded. Trip cancellations and late payments are refunded in full. The operator loses the
+same share of the fare and gets back the same share of the commission.
 
 ## Integration events
 
@@ -105,7 +118,7 @@ All events live in `Payani.BuildingBlocks.Contracts.Events` and inherit `Integra
 (`EventId`, `OccurredAtUtc`, `CorrelationId`):
 
 UserRegistered, OwnerApproved, OwnerSuspended, VehicleApproved, VehicleSuspended, DriverApproved, TripCreated, TripCancelled, SeatsHeld, BookingCreated,
-PaymentSucceeded, PaymentFailed, BookingConfirmed, BookingCancelled, RefundIssued, TripStarted, TripCompleted.
+PaymentSucceeded, PaymentFailed, BookingConfirmed, BookingCancelled, BookingCashCollected, RefundIssued, PaymentSettingsChanged, TripStarted, TripCompleted.
 
 Rules: events are immutable records; add fields, never rename or remove them (old consumers must keep working).
 

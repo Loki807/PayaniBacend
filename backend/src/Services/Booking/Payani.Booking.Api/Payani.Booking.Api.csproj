@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Payani.Booking.Api</RootNamespace>
+    <UserSecretsId>payani-booking-5d2e7a41</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.ServiceDefaults\Payani.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Payani.Booking.Infrastructure\Payani.Booking.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

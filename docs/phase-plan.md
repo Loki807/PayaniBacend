@@ -7,12 +7,33 @@ pull request with run instructions → review and OK from the product owner → 
 |---|---|---|---|
 | 1 | Solution setup: folders, Aspire AppHost, docker-compose (SQL Server, RabbitMQ, Redis, Seq), YARP gateway, BuildingBlocks, CI | PayaniBacend | Done |
 | 2 | Identity Service (phone OTP, JWT + rotating refresh tokens, roles) and the database design for every service: ER diagrams, EF entities, migrations, SSMS scripts, seed data | PayaniBacend | Done |
-| 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | In review |
-| 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds | PayaniBacend | Planned |
+| 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | Done |
+| 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | In review |
 | 5 | Customer Expo app: search, seat map, booking, payment, QR tickets | PayaniCustomerApp | Planned |
 | 6 | Driver Expo app: trips, passenger list, QR scan, background GPS; Tracking Service | PayaniDriverApp, PayaniBacend | Planned |
 | 7 | Notification Service (SMS, push, email) and the Angular SSR customer website | PayaniBacend, PayaniWebAdmin | Planned |
 | 8 | Reporting, payouts, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+
+## What Phase 4 delivers
+
+- **Booking Service** (`/api/booking`, port 5104)
+  - Live seat map (public): free, held by someone else, or booked
+  - Seat holds for 10 minutes in Redis: a Lua script takes every seat or none, so two customers can never hold the same seat; pick seat numbers, or give a count to take the next free seats
+  - Bookings from a hold: one passenger per seat, ladies-only seats checked, pickup and drop points, promo codes, contact for someone else; fare, booking fee and refund policy come from Trip Service at booking time and are kept on the booking
+  - Double booking is stopped three ways: the Redis hold, the unique index on active `(TripId, SeatNo)`, and `rowversion` on the trip inventory
+  - Card (PayHere) bookings stay Pending until Payment Service reports the payment; cash-to-driver bookings (when allowed, under the cash limit) and fully discounted bookings are confirmed at once
+  - QR e-tickets (one per passenger), My bookings, cancellation quote and cancel; refund = policy percent of the fare paid for the notice given (booking fee not refunded)
+  - Hangfire job every minute expires unpaid bookings whose hold ran out (2 minutes grace) and frees the seats; a payment that arrives later is refunded in full
+  - Trip cancelled by the operator or admin: every booking is cancelled with a full refund, booking fee included
+  - Admin: search bookings, detail, cancel (policy or full refund), mark cash collected, today's summary
+- **Payment Service** (`/api/payment`, port 5105)
+  - PayHere checkout: the app posts the signed form fields to PayHere; only the server notification (`/api/payment/webhooks/payhere`, md5sig checked, stored once per order + payment id + status) confirms a payment
+  - PayHere modes: `Simulator` (Development only: a local payment page with Pay, Cancel and Card declined), `Sandbox`, `Live`
+  - Refunds through PayHere's Refund API, sent by a job every minute with up to 5 automatic attempts; finance can retry from the admin panel; a second payment for the same booking is refunded automatically
+  - Commission rates (platform, trip type, operator, operator + trip type) and the operator ledger: fare, commission, refund, cash collected
+  - Admin: payment methods on/off and cash limit (Booking Service gets them as `PaymentSettingsChanged`), commission, payments with their PayHere notifications, refunds, operator balances; operators see their own balance and ledger
+- **Admin panel**: Bookings, Payments, Refunds and Payment settings pages
+- **Tests**: 14 Booking API tests (holds under a race of 12 customers, saga, expiry, late payment, trip cancellation) and 11 Payment API tests (signatures, idempotent webhook, duplicate payment, simulator, ledger, refunds); 20 more domain tests
 
 ## What Phase 3 delivers
 

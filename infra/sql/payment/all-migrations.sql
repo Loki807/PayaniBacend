@@ -532,3 +532,95 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    CREATE TABLE [payment].[BookingCharges] (
+        [Id] uniqueidentifier NOT NULL,
+        [Reference] varchar(11) NOT NULL,
+        [TripId] uniqueidentifier NOT NULL,
+        [OwnerId] uniqueidentifier NOT NULL,
+        [PayerUserId] uniqueidentifier NOT NULL,
+        [TripType] tinyint NOT NULL,
+        [PaymentMethod] tinyint NOT NULL,
+        [SeatCount] int NOT NULL,
+        [SeatSubtotal] decimal(12,2) NOT NULL,
+        [BookingFee] decimal(12,2) NOT NULL,
+        [DiscountAmount] decimal(12,2) NOT NULL,
+        [TotalAmount] decimal(12,2) NOT NULL,
+        [Currency] char(3) NOT NULL,
+        [HoldExpiresAt] datetime2 NULL,
+        [DepartureUtc] datetime2 NOT NULL,
+        [ContactName] nvarchar(100) NOT NULL,
+        [ContactPhone] varchar(16) NOT NULL,
+        [ContactEmail] varchar(200) NULL,
+        [LanguageCode] char(2) NOT NULL,
+        [Status] tinyint NOT NULL,
+        [Attempts] int NOT NULL,
+        [PaidByPaymentId] uniqueidentifier NULL,
+        [CommissionPercent] decimal(5,2) NULL,
+        [CommissionAmount] decimal(12,2) NOT NULL,
+        [PostedToLedger] bit NOT NULL,
+        [CashCollected] bit NOT NULL,
+        [RefundedAmount] decimal(12,2) NOT NULL,
+        [ConfirmedAt] datetime2 NULL,
+        [CancelledAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [CreatedBy] nvarchar(64) NULL,
+        [UpdatedAt] datetime2 NULL,
+        [UpdatedBy] nvarchar(64) NULL,
+        [IsDeleted] bit NOT NULL,
+        [DeletedAt] datetime2 NULL,
+        [DeletedBy] nvarchar(64) NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_BookingCharges] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    CREATE INDEX [IX_BookingCharges_IsDeleted] ON [payment].[BookingCharges] ([IsDeleted]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    CREATE INDEX [IX_BookingCharges_OwnerId_DepartureUtc] ON [payment].[BookingCharges] ([OwnerId], [DepartureUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    CREATE INDEX [IX_BookingCharges_PayerUserId] ON [payment].[BookingCharges] ([PayerUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_BookingCharges_Reference] ON [payment].[BookingCharges] ([Reference]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209050809_BookingCharges'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209050809_BookingCharges', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

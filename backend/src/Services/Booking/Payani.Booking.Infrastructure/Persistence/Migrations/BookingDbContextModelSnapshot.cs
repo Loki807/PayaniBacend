@@ -234,6 +234,9 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ArrivalUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("BookingFee")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -298,10 +301,21 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DropPointId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DropPointName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("FlightNumber")
                         .HasMaxLength(10)
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
+
+                    b.Property<Guid?>("FromStopId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FromStopName")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<Guid?>("HireRequestId")
                         .HasColumnType("uniqueidentifier");
@@ -324,6 +338,10 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(2)");
 
+                    b.Property<string>("OperatorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uniqueidentifier");
 
@@ -343,6 +361,10 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PickupPointId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("PickupPointName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("PromoCode")
                         .HasMaxLength(30)
                         .IsUnicode(false)
@@ -358,6 +380,16 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("RefundTerms")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("RouteName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -370,6 +402,13 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
 
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
+
+                    b.Property<Guid?>("ToStopId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ToStopName")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(12, 2)
@@ -481,6 +520,42 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                     b.HasIndex("PhoneNumber");
 
                     b.ToTable("BookingPassengers", "booking");
+                });
+
+            modelBuilder.Entity("Payani.Booking.Domain.BookingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CashEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CashLimitPerBooking")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<bool>("PayHereEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Settings", "booking", t =>
+                        {
+                            t.HasCheckConstraint("CK_Settings_Singleton", "[Id] = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CashEnabled = true,
+                            CashLimitPerBooking = 25000m,
+                            PayHereEnabled = true,
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Payani.Booking.Domain.HireQuote", b =>

@@ -3,12 +3,25 @@ using Payani.Booking.Domain;
 
 namespace Payani.Booking.Infrastructure.Persistence;
 
-/// <summary>Seeds the WELCOME10 promo code (10% off, up to LKR 500, once per customer, during 2027).</summary>
+/// <summary>
+/// Seeds the WELCOME10 promo code (10% off, up to LKR 500, once per customer, during 2027) and the payment settings
+/// copy (same defaults as Payment Service: PayHere and cash on, cash up to LKR 25,000).
+/// </summary>
 internal static class BookingSeed
 {
     private static readonly DateTime SeededAt = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    public static void Apply(ModelBuilder modelBuilder) =>
+    public static void Apply(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<BookingSettings>().HasData(new
+        {
+            Id = BookingSettings.SingletonId,
+            CashEnabled = true,
+            PayHereEnabled = true,
+            CashLimitPerBooking = 25000m,
+            UpdatedAt = SeededAt,
+        });
+
         modelBuilder.Entity<PromoCode>().HasData(new
         {
             Id = Guid.Parse("40000000-0000-4000-8000-000000000001"),
@@ -26,4 +39,5 @@ internal static class BookingSeed
             CreatedBy = "seed",
             IsDeleted = false,
         });
+    }
 }

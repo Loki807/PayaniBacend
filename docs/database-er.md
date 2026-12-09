@@ -379,6 +379,7 @@ erDiagram
     }
     Bookings {
         uniqueidentifier Id PK
+        datetime2 ArrivalUtc "null"
         decimal_12_2 BookingFee
         nvarchar_300 CancellationReason "null"
         datetime2 CancelledAt "null"
@@ -391,23 +392,32 @@ erDiagram
         datetime2 DepartureUtc
         decimal_12_2 DiscountAmount
         uniqueidentifier DropPointId "null"
+        nvarchar_100 DropPointName "null"
         varchar_10 FlightNumber "null"
+        uniqueidentifier FromStopId "null"
+        nvarchar_60 FromStopName "null"
         uniqueidentifier HireRequestId "null"
         datetime2 HoldExpiresAt "null"
         uniqueidentifier HoldId "null"
         bit IsForSomeoneElse
         varchar_2 LanguageCode
+        nvarchar_100 OperatorName "null"
         uniqueidentifier OwnerId
         uniqueidentifier PayerUserId
         tinyint PaymentMethod
         tinyint PaymentState
         nvarchar_300 PickupAddress "null"
         uniqueidentifier PickupPointId "null"
+        nvarchar_100 PickupPointName "null"
         varchar_30 PromoCode "null"
         varchar_11 Reference UK
         decimal_12_2 RefundAmount
+        varchar_200 RefundTerms
+        nvarchar_100 RouteName "null"
         decimal_12_2 SeatSubtotal
         tinyint Status
+        uniqueidentifier ToStopId "null"
+        nvarchar_60 ToStopName "null"
         decimal_12_2 TotalAmount
         uniqueidentifier TripId
         tinyint TripType
@@ -484,6 +494,12 @@ erDiagram
         uniqueidentifier TripId
         uniqueidentifier UserId
     }
+    Settings {
+        int Id PK
+        bit CashEnabled
+        decimal_12_2 CashLimitPerBooking
+        bit PayHereEnabled
+    }
     SupportTickets {
         uniqueidentifier Id PK
         uniqueidentifier AssignedToUserId "null"
@@ -535,6 +551,37 @@ erDiagram
 
 ```mermaid
 erDiagram
+    BookingCharges {
+        uniqueidentifier Id PK
+        int Attempts
+        decimal_12_2 BookingFee
+        datetime2 CancelledAt "null"
+        bit CashCollected
+        decimal_12_2 CommissionAmount
+        decimal_5_2 CommissionPercent "null"
+        datetime2 ConfirmedAt "null"
+        varchar_200 ContactEmail "null"
+        nvarchar_100 ContactName
+        varchar_16 ContactPhone
+        char_3 Currency
+        datetime2 DepartureUtc
+        decimal_12_2 DiscountAmount
+        datetime2 HoldExpiresAt "null"
+        char_2 LanguageCode
+        uniqueidentifier OwnerId
+        uniqueidentifier PaidByPaymentId "null"
+        uniqueidentifier PayerUserId
+        tinyint PaymentMethod
+        bit PostedToLedger
+        varchar_11 Reference UK
+        decimal_12_2 RefundedAmount
+        int SeatCount
+        decimal_12_2 SeatSubtotal
+        tinyint Status
+        decimal_12_2 TotalAmount
+        uniqueidentifier TripId
+        tinyint TripType
+    }
     CommissionRates {
         uniqueidentifier Id PK
         date EffectiveFrom

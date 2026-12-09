@@ -22,7 +22,15 @@ public sealed record BookingCreated(
     decimal BookingFee,
     string Currency,
     PaymentMethod PaymentMethod,
-    DateTime HoldExpiresAtUtc) : IntegrationEvent;
+    DateTime HoldExpiresAtUtc,
+    TripType TripType,
+    DateTime DepartureUtc,
+    decimal SeatSubtotal,
+    decimal DiscountAmount,
+    string ContactName,
+    string ContactPhone,
+    string? ContactEmail,
+    string LanguageCode) : IntegrationEvent;
 
 /// <summary>Payment was received (or cash was accepted) and the seats are now the customer's.</summary>
 public sealed record BookingConfirmed(
@@ -37,7 +45,11 @@ public sealed record BookingConfirmed(
     DateTime DepartureUtc,
     decimal TotalAmount,
     string Currency,
-    string LanguageCode) : IntegrationEvent;
+    string LanguageCode,
+    PaymentMethod PaymentMethod,
+    string FromStopName,
+    string ToStopName,
+    IReadOnlyList<string> TicketCodes) : IntegrationEvent;
 
 /// <summary>A booking was cancelled by the customer, an admin, a failed payment or an expired hold.</summary>
 public sealed record BookingCancelled(
@@ -49,3 +61,14 @@ public sealed record BookingCancelled(
     string Reason,
     decimal RefundAmount,
     string Currency) : IntegrationEvent;
+
+/// <summary>
+/// The cash for a cash-to-driver booking was collected (by the driver or the office). Payment Service records it
+/// on the operator's ledger, because the operator now holds Payani's commission and booking fee.
+/// </summary>
+public sealed record BookingCashCollected(
+    Guid BookingId,
+    Guid OwnerId,
+    decimal Amount,
+    string Currency,
+    DateTime CollectedAtUtc) : IntegrationEvent;

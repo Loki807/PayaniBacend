@@ -52,7 +52,14 @@ foreach (var database in databases.Values)
 var services = new PayaniServiceRegistry(builder, databases, rabbitMq, redis, seq, jwtSigningKey, migrator);
 services.Add("identity", "../Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj", "identitydb");
 services.Add("fleet", "../Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj", "fleetdb");
-services.Add("trip", "../Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj", "tripdb");
+var trip = services.Add("trip", "../Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj", "tripdb");
+
+// Booking asks Trip Service for the fare, seats and refund rules of the part of the trip being booked.
+services.Add("booking", "../Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj", "bookingdb")
+    .WithReference(trip).WaitFor(trip);
+
+// Payment runs the PayHere simulator in Development; set PayHere__* user-secrets on this project for the sandbox.
+services.Add("payment", "../Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj", "paymentdb");
 
 // ---- API gateway (the only entry point for the apps) ----
 builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")

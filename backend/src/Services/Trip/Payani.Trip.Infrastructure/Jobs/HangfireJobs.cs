@@ -1,4 +1,5 @@
 using Hangfire;
+using Payani.BuildingBlocks.Infrastructure.Jobs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,12 +30,6 @@ public static class HangfireJobs
             options.GenerateTripsCron,
             new RecurringJobOptions { TimeZone = SriLankaTime.TimeZone });
 
-        if (options.Dashboard && app.Environment.IsDevelopment())
-        {
-            // Development only: the dashboard's default filter allows local requests only.
-            app.UseHangfireDashboard("/hangfire");
-        }
-
-        return app;
+        return app.UsePayaniHangfireDashboard(options);
     }
 }
