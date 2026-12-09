@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<BookingLifecycle>();
         services.AddScoped<BookingCommands>();
         services.AddScoped<BookingQueries>();
+        services.AddScoped<ReviewService>();
+        services.AddScoped<PaymentOptionsQuery>();
         services.AddScoped<BookingAdminService>();
         services.AddScoped<BookingSaga>();
         return services;

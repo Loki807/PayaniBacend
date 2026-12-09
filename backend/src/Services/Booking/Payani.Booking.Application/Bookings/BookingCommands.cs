@@ -202,8 +202,7 @@ public sealed class BookingCommands(
             await holds.ReleaseAsync(hold.HoldId, cancellationToken);
         }
 
-        var tickets = await db.Tickets.AsNoTracking().Where(ticket => ticket.BookingId == booking.Id).ToListAsync(cancellationToken);
-        return BookingMapper.ToResponse(booking, tickets);
+        return await ResponseAsync(booking, cancellationToken);
     }
 
     /// <summary>What the customer would get back if they cancelled now.</summary>
@@ -252,7 +251,8 @@ public sealed class BookingCommands(
     internal async Task<BookingResponse> ResponseAsync(BookingEntity booking, CancellationToken cancellationToken)
     {
         var tickets = await db.Tickets.AsNoTracking().Where(ticket => ticket.BookingId == booking.Id).ToListAsync(cancellationToken);
-        return BookingMapper.ToResponse(booking, tickets);
+        var review = await db.Reviews.AsNoTracking().FirstOrDefaultAsync(item => item.BookingId == booking.Id, cancellationToken);
+        return BookingMapper.ToResponse(booking, tickets, review, time.GetUtcNow().UtcDateTime);
     }
 
     internal static Error? CancelProblem(BookingEntity booking, DateTime now)

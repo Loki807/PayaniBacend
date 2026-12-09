@@ -25,5 +25,7 @@ public static class BookingErrors
     public static readonly Error NotCancellable = Error.BusinessRule("booking.not_cancellable", "This booking can no longer be cancelled.");
     public static readonly Error Departed = Error.BusinessRule("booking.departed", "The trip has already left; this booking can no longer be cancelled.");
     public static readonly Error NotCashDue = Error.BusinessRule("booking.not_cash_due", "This booking has no cash waiting to be collected.");
+    public static readonly Error AlreadyReviewed = Error.Conflict("review.exists", "You have already rated this trip.");
+    public static readonly Error NotReviewable = Error.BusinessRule("review.not_yet", "You can rate a trip after you have travelled.");
     public static readonly Error Busy = Error.Conflict("booking.busy", "Many people are booking this trip right now. Please try again.");
 }
