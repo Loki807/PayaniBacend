@@ -186,6 +186,20 @@ curl -s $G/api/fleet/owners/me -H "Authorization: Bearer $OWNER_TOKEN" | jq .sta
 curl -s $G/api/trip/owner/schedules -H "Authorization: Bearer $OWNER_TOKEN" | jq '.items | length'
 ```
 
+### Customer app (Phase 5)
+
+The customer app is in the PayaniCustomerApp repo; its README has the details.
+
+```bash
+pnpm install
+pnpm start                   # Expo Go: scan the QR code; emulators reach the gateway on this computer's port 5100
+```
+
+A phone on the same Wi-Fi needs the gateway on the network: start Aspire with
+`Payani__GatewayOnLan=true dotnet run --project src/Payani.AppHost` (or run the gateway with
+`ASPNETCORE_URLS=http://0.0.0.0:5100`) and allow port 5100 through the firewall. Sign in with **0770000010** and
+code **123456**; card payments open the PayHere simulator.
+
 ### Book a seat and pay (Phase 4)
 
 ```bash
