@@ -17,6 +17,8 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     TZ=Etc/UTC \
     APP_ASSEMBLY=${ASSEMBLY}.dll
 COPY --from=build /app/publish .
+# Writable data folder for the non-root user (Fleet keeps uploaded documents in /app/data/documents; mount a volume there).
+RUN mkdir -p /app/data/documents && chown -R $APP_UID /app/data
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["/bin/sh", "-c", "exec dotnet \"$APP_ASSEMBLY\""]

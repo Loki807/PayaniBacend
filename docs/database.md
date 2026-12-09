@@ -8,7 +8,7 @@ The table-level diagrams are generated from the EF Core model: see [database-er.
 |---|---|---|---|
 | IdentityDb | `identity` | Identity | Users, UserRoles, SavedPassengers, OtpChallenges, RefreshTokens, AuditLog |
 | FleetDb | `fleet` | Fleet | Owners (with bank account), Vehicles, Drivers, Documents |
-| TripDb | `trip` | Trip | Stops, PickupPoints, Routes, RouteStops, SeatLayouts, LayoutSeats, Schedules, Trips, TripFares, PricingRules, BookingFeeRules, TransferRates, CancellationPolicies, CancellationPolicyRules |
+| TripDb | `trip` | Trip | Stops, PickupPoints, Routes, RouteStops, SeatLayouts, LayoutSeats, Schedules, Trips, TripFares, PricingRules, BookingFeeRules, TransferRates, CancellationPolicies, CancellationPolicyRules; read copies from Fleet events: Operators, FleetVehicles, FleetDrivers; Hangfire job tables in schema `hangfire` |
 | BookingDb | `booking` | Booking | TripInventory, Bookings, BookingPassengers, BookedSeats, Tickets, HireRequests, HireQuotes, Reviews, PromoCodes, PromoRedemptions, SupportTickets |
 | PaymentDb | `payment` | Payment | Payments, PaymentNotifications, Refunds, CommissionRates, OwnerLedger, Payouts, PaymentSettings |
 | TrackingDb | `tracking` | Tracking | TripTracking, LocationPoints |

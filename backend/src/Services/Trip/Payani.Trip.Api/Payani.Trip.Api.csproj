@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Payani.Trip.Api</RootNamespace>
+    <UserSecretsId>payani-trip-8c3f4b19</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.ServiceDefaults\Payani.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Payani.Trip.Infrastructure\Payani.Trip.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

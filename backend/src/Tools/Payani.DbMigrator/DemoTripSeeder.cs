@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Payani.Booking.Domain;
 using Payani.Booking.Infrastructure.Persistence;
 using Payani.BuildingBlocks.Domain;
+using Payani.Trip.Application.Scheduling;
 using Payani.Trip.Infrastructure.Persistence;
 
 namespace Payani.DbMigrator;

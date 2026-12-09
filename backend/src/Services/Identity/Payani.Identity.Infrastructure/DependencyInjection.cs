@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Payani.BuildingBlocks.Application.Abstractions;
 using Payani.BuildingBlocks.Infrastructure.Caching;
 using Payani.BuildingBlocks.Infrastructure.Messaging;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
@@ -25,7 +26,11 @@ public static class DependencyInjection
         builder.Services.AddScoped<IIdentityDbContext>(services => services.GetRequiredService<IdentityDbContext>());
 
         builder.AddPayaniRedis();
-        builder.AddPayaniMessaging<IdentityDbContext>(ServiceName, bus => bus.AddConsumer<OwnerApprovedConsumer>());
+        builder.AddPayaniMessaging<IdentityDbContext>(ServiceName, bus =>
+        {
+            bus.AddConsumer<OwnerApprovedConsumer>();
+            bus.AddConsumer<DriverApprovedConsumer>();
+        });
 
         builder.Services.AddOptions<OtpOptions>()
             .Bind(builder.Configuration.GetSection(OtpOptions.SectionName))

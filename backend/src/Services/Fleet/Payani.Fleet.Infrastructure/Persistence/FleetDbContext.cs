@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Fleet.Application.Abstractions;
 using Payani.Fleet.Domain;
 
 namespace Payani.Fleet.Infrastructure.Persistence;
 
 /// <summary>FleetDb: owners, vehicles, drivers and their documents, with the admin approval status of each.</summary>
-public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : PayaniDbContext(options)
+public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : PayaniDbContext(options), IFleetDbContext
 {
     public const string SchemaName = "fleet";
 

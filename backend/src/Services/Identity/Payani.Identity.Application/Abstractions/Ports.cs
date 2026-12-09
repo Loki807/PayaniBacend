@@ -21,13 +21,6 @@ public sealed record OtpThrottleResult(bool Allowed, TimeSpan RetryAfter, string
     public static OtpThrottleResult Denied(TimeSpan retryAfter, string reason) => new(false, retryAfter, reason);
 }
 
-/// <summary>Publishes integration events through the transactional outbox (sent when SaveChanges commits).</summary>
-public interface IIntegrationEventPublisher
-{
-    Task PublishAsync<TEvent>(TEvent integrationEvent, CancellationToken cancellationToken)
-        where TEvent : class;
-}
-
 /// <summary>Creates tokens for a user. Implemented with the shared JWT issuer.</summary>
 public interface ITokenFactory
 {

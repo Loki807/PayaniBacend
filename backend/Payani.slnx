@@ -18,6 +18,8 @@
     <Project Path="src/Services/Booking/Payani.Booking.Infrastructure/Payani.Booking.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Fleet/">
+    <Project Path="src/Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj" />
+    <Project Path="src/Services/Fleet/Payani.Fleet.Application/Payani.Fleet.Application.csproj" />
     <Project Path="src/Services/Fleet/Payani.Fleet.Domain/Payani.Fleet.Domain.csproj" />
     <Project Path="src/Services/Fleet/Payani.Fleet.Infrastructure/Payani.Fleet.Infrastructure.csproj" />
   </Folder>
@@ -44,6 +46,8 @@
     <Project Path="src/Services/Tracking/Payani.Tracking.Infrastructure/Payani.Tracking.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Trip/">
+    <Project Path="src/Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj" />
+    <Project Path="src/Services/Trip/Payani.Trip.Application/Payani.Trip.Application.csproj" />
     <Project Path="src/Services/Trip/Payani.Trip.Domain/Payani.Trip.Domain.csproj" />
     <Project Path="src/Services/Trip/Payani.Trip.Infrastructure/Payani.Trip.Infrastructure.csproj" />
   </Folder>
@@ -54,8 +58,10 @@
     <Project Path="tests/Payani.ApiGateway.Tests/Payani.ApiGateway.Tests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.IntegrationTests/Payani.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.Tests/Payani.BuildingBlocks.Tests.csproj" />
+    <Project Path="tests/Payani.Fleet.IntegrationTests/Payani.Fleet.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Identity.IntegrationTests/Payani.Identity.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Persistence.IntegrationTests/Payani.Persistence.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Services.Domain.Tests/Payani.Services.Domain.Tests.csproj" />
+    <Project Path="tests/Payani.Trip.IntegrationTests/Payani.Trip.IntegrationTests.csproj" />
   </Folder>
 </Solution>

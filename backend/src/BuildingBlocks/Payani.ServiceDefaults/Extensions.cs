@@ -81,13 +81,16 @@ public static class Extensions
         return app;
     }
 
-    /// <summary>Exception handler, request logging, and status code pages as problem details.</summary>
+    /// <summary>
+    /// Request logging, exception handler, and status code pages as problem details. Request logging comes first so
+    /// it records the status the client actually got (for example 422 for a business rule, not 500).
+    /// </summary>
     public static WebApplication UsePayaniDefaults(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        app.UsePayaniRequestLogging();
         app.UseExceptionHandler();
         app.UseStatusCodePages();
-        app.UsePayaniRequestLogging();
         return app;
     }
 }

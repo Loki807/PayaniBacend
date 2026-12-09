@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Trip.Application.Abstractions;
 using Payani.Trip.Domain;
 using TripEntity = Payani.Trip.Domain.Trip;
 
@@ -8,9 +9,10 @@ namespace Payani.Trip.Infrastructure.Persistence;
 
 /// <summary>
 /// TripDb: stops, pickup points, routes, seat layouts, schedules, trips and fares, pricing rules, booking fees,
-/// airport transfer rates and cancellation policies.
+/// airport transfer rates and cancellation policies, plus read-only copies of approved operators, vehicles and
+/// drivers that Fleet Service sends as events.
 /// </summary>
-public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : PayaniDbContext(options)
+public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : PayaniDbContext(options), ITripDbContext
 {
     public const string SchemaName = "trip";
 
@@ -19,6 +21,8 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : Pay
     public DbSet<PickupPoint> PickupPoints => Set<PickupPoint>();
 
     public DbSet<Route> Routes => Set<Route>();
+
+    public DbSet<RouteStop> RouteStops => Set<RouteStop>();
 
     public DbSet<SeatLayout> SeatLayouts => Set<SeatLayout>();
 
@@ -33,6 +37,12 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : Pay
     public DbSet<TransferRate> TransferRates => Set<TransferRate>();
 
     public DbSet<CancellationPolicy> CancellationPolicies => Set<CancellationPolicy>();
+
+    public DbSet<Operator> Operators => Set<Operator>();
+
+    public DbSet<FleetVehicle> FleetVehicles => Set<FleetVehicle>();
+
+    public DbSet<FleetDriver> FleetDrivers => Set<FleetDriver>();
 
     protected override string Schema => SchemaName;
 
@@ -52,6 +62,9 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : Pay
         modelBuilder.Entity<TransferRate>(ConfigureTransferRate);
         modelBuilder.Entity<CancellationPolicy>(ConfigurePolicy);
         modelBuilder.Entity<CancellationPolicyRule>(ConfigurePolicyRule);
+        modelBuilder.Entity<Operator>(ConfigureOperator);
+        modelBuilder.Entity<FleetVehicle>(ConfigureFleetVehicle);
+        modelBuilder.Entity<FleetDriver>(ConfigureFleetDriver);
         TripSeed.Apply(modelBuilder);
     }
 
@@ -225,5 +238,33 @@ public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : Pay
         builder.ToTable("CancellationPolicyRules", table => table.HasCheckConstraint("CK_CancellationPolicyRules_Percent", "[RefundPercent] BETWEEN 0 AND 100"));
         builder.HasKey(rule => new { rule.PolicyId, rule.MinHoursBeforeDeparture });
         builder.Property(rule => rule.RefundPercent).HasPrecision(5, 2);
+    }
+
+    private static void ConfigureOperator(EntityTypeBuilder<Operator> builder)
+    {
+        builder.ToTable("Operators");
+        builder.HasKey(item => item.OwnerId);
+        builder.Property(item => item.OwnerId).ValueGeneratedNever();
+        builder.Property(item => item.BusinessName).HasMaxLength(150).IsRequired();
+    }
+
+    private static void ConfigureFleetVehicle(EntityTypeBuilder<FleetVehicle> builder)
+    {
+        builder.ToTable("FleetVehicles");
+        builder.HasKey(item => item.VehicleId);
+        builder.Property(item => item.VehicleId).ValueGeneratedNever();
+        builder.Property(item => item.RegistrationNumber).HasMaxLength(20).IsRequired();
+        builder.Property(item => item.VehicleType).HasConversion<byte>();
+        builder.HasIndex(item => item.OwnerId);
+    }
+
+    private static void ConfigureFleetDriver(EntityTypeBuilder<FleetDriver> builder)
+    {
+        builder.ToTable("FleetDrivers");
+        builder.HasKey(item => item.DriverId);
+        builder.Property(item => item.DriverId).ValueGeneratedNever();
+        builder.Property(item => item.FullName).HasMaxLength(120).IsRequired();
+        builder.Property(item => item.PhoneNumber).HasMaxLength(20).IsUnicode(false).IsRequired();
+        builder.HasIndex(item => item.OwnerId);
     }
 }

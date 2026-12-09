@@ -180,6 +180,21 @@ erDiagram
         int MinHoursBeforeDeparture PK
         decimal_5_2 RefundPercent
     }
+    FleetDrivers {
+        uniqueidentifier DriverId PK
+        nvarchar_120 FullName
+        uniqueidentifier OwnerId
+        varchar_20 PhoneNumber
+    }
+    FleetVehicles {
+        uniqueidentifier VehicleId PK
+        bit HasAirConditioning
+        bit IsActive
+        uniqueidentifier OwnerId
+        nvarchar_20 RegistrationNumber
+        int SeatCount
+        tinyint VehicleType
+    }
     LayoutSeats {
         uniqueidentifier LayoutId PK,FK
         int Deck PK
@@ -190,6 +205,11 @@ erDiagram
         bit LadiesOnly
         varchar_10 SeatNumber
         tinyint SeatType
+    }
+    Operators {
+        uniqueidentifier OwnerId PK
+        nvarchar_150 BusinessName
+        bit IsActive
     }
     PickupPoints {
         uniqueidentifier Id PK

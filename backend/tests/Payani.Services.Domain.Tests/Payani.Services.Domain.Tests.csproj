@@ -11,7 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\Identity\Payani.Identity.Domain\Payani.Identity.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Services\Trip\Payani.Trip.Domain\Payani.Trip.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Services\Trip\Payani.Trip.Application\Payani.Trip.Application.csproj" />
     <ProjectReference Include="..\..\src\Services\Booking\Payani.Booking.Domain\Payani.Booking.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Payment\Payani.Payment.Domain\Payani.Payment.Domain.csproj" />
     <ProjectReference Include="..\..\src\Services\Tracking\Payani.Tracking.Domain\Payani.Tracking.Domain.csproj" />

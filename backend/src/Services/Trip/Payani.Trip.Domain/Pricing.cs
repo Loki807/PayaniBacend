@@ -152,4 +152,8 @@ public sealed class TransferRate : AggregateRoot
     public bool IsActive { get; private set; }
 
     public void ChangePrice(decimal price) => Price = price > 0 ? price : throw new DomainException("transfer.values", "Price must be positive.");
+
+    public void Deactivate() => IsActive = false;
+
+    public void Activate() => IsActive = true;
 }

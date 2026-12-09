@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Payani.Fleet.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Application\Payani.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Payani.Fleet.Domain\Payani.Fleet.Domain.csproj" />
+  </ItemGroup>
+</Project>

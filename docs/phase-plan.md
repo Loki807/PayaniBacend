@@ -6,13 +6,31 @@ pull request with run instructions → review and OK from the product owner → 
 | Phase | Scope | Repo(s) | Status |
 |---|---|---|---|
 | 1 | Solution setup: folders, Aspire AppHost, docker-compose (SQL Server, RabbitMQ, Redis, Seq), YARP gateway, BuildingBlocks, CI | PayaniBacend | Done |
-| 2 | Identity Service (phone OTP, JWT + rotating refresh tokens, roles) and the database design for every service: ER diagrams, EF entities, migrations, SSMS scripts, seed data | PayaniBacend | In review |
-| 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | Planned |
+| 2 | Identity Service (phone OTP, JWT + rotating refresh tokens, roles) and the database design for every service: ER diagrams, EF entities, migrations, SSMS scripts, seed data | PayaniBacend | Done |
+| 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | In review |
 | 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds | PayaniBacend | Planned |
 | 5 | Customer Expo app: search, seat map, booking, payment, QR tickets | PayaniCustomerApp | Planned |
 | 6 | Driver Expo app: trips, passenger list, QR scan, background GPS; Tracking Service | PayaniDriverApp, PayaniBacend | Planned |
 | 7 | Notification Service (SMS, push, email) and the Angular SSR customer website | PayaniBacend, PayaniWebAdmin | Planned |
 | 8 | Reporting, payouts, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+
+## What Phase 3 delivers
+
+- **Fleet Service** (`/api/fleet`, port 5102)
+  - Owner onboarding: business profile (individual or company, NIC or business registration), bank account, documents (NIC, registration, route permit, insurance, revenue licence, driving licence, photos) stored on disk under `DocumentStorage:RootPath`
+  - Vehicles (Sri Lankan plate format, type, seats, A/C, permit) and drivers (licence, expiry) per owner
+  - Admin review queue: approve, reject (with reason) and suspend owners, vehicles and drivers; accept or reject each document; documents expiring in 30 days
+  - Publishes `OwnerApproved`, `OwnerSuspended`, `VehicleApproved`, `VehicleSuspended` and `DriverApproved` through the outbox
+- **Trip Service** (`/api/trip`, port 5103)
+  - Public catalogue: stops and routes in ta/en/si, segment search (any stop to any later stop on a route, by service date), trip detail with stop times, pickup points, seat layout and segment fares, airport-transfer quotes
+  - Owners: schedules (route, vehicle, layout, days, departure time, price, default driver), trips (price, driver, segment fares, cancel), transfer rates
+  - Admin: stops and pickup points, routes and their stop order, seat layouts, every schedule and trip, cancel trips, make trips on demand, price rules, booking fees, refund policies
+  - Trip generator: makes trips from active schedules 30 days ahead, every night at 01:30 Sri Lanka time (Hangfire, schema `hangfire` in TripDb; dashboard at http://localhost:5103/hangfire in Development); skips suspended operators and vehicles
+  - Keeps read copies of approved operators, vehicles and drivers from Fleet events; publishes `TripCreated` and `TripCancelled`
+- **Admin panel** (PayaniWebAdmin repo, http://localhost:4300): Angular 22 + PrimeNG in English, Tamil and Sinhala; phone sign-in, role-based menu; approvals, network, operations, pricing, users and audit log (see that repo's README)
+- **OpenAPI**: short schema names, readable operation ids and enum names, so NSwag clients are clean
+- **Tests**: 5 Fleet API tests and 18 Trip API tests on SQL Server; 13 more domain tests (fares, segment times); admin panel unit tests
+- **CI and compose**: Fleet and Trip images and integration tests; `fleet-api` and `trip-api` in docker-compose
 
 ## What Phase 2 delivers
 
