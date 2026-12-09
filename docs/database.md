@@ -9,8 +9,8 @@ The table-level diagrams are generated from the EF Core model: see [database-er.
 | IdentityDb | `identity` | Identity | Users, UserRoles, SavedPassengers, OtpChallenges, RefreshTokens, AuditLog |
 | FleetDb | `fleet` | Fleet | Owners (with bank account), Vehicles, Drivers, Documents |
 | TripDb | `trip` | Trip | Stops, PickupPoints, Routes, RouteStops, SeatLayouts, LayoutSeats, Schedules, Trips, TripFares, PricingRules, BookingFeeRules, TransferRates, CancellationPolicies, CancellationPolicyRules; read copies from Fleet events: Operators, FleetVehicles, FleetDrivers; Hangfire job tables in schema `hangfire` |
-| BookingDb | `booking` | Booking | TripInventory, Bookings, BookingPassengers, BookedSeats, Tickets, HireRequests, HireQuotes, Reviews, PromoCodes, PromoRedemptions, SupportTickets |
-| PaymentDb | `payment` | Payment | Payments, PaymentNotifications, Refunds, CommissionRates, OwnerLedger, Payouts, PaymentSettings |
+| BookingDb | `booking` | Booking | TripInventory, Bookings, BookingPassengers, BookedSeats, Tickets, HireRequests, HireQuotes, Reviews, PromoCodes, PromoRedemptions, SupportTickets, Settings (copy of the payment switches); Hangfire job tables in schema `hangfire` |
+| PaymentDb | `payment` | Payment | BookingCharges (copy of each booking: amounts, commission, paid-by payment), Payments, PaymentNotifications, Refunds, CommissionRates, OwnerLedger, Payouts, PaymentSettings; Hangfire job tables in schema `hangfire` |
 | TrackingDb | `tracking` | Tracking | TripTracking, LocationPoints |
 | NotifyDb | `notify` | Notification | Templates, Messages, DeviceTokens, Campaigns |
 | ReportDb | `report` | Reporting | BookingFacts, DailySales |

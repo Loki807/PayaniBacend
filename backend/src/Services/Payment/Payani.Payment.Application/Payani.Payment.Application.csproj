@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Payani.Payment.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Payani.BuildingBlocks.Application\Payani.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Payani.Payment.Domain\Payani.Payment.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Payani.Payment.IntegrationTests" />
+    <InternalsVisibleTo Include="Payani.Services.Domain.Tests" />
+  </ItemGroup>
+</Project>

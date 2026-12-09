@@ -61,6 +61,10 @@ jobs:
           --project tests/Payani.Fleet.IntegrationTests
           && dotnet test --no-build -c Release
           --project tests/Payani.Trip.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Booking.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Payment.IntegrationTests
 
       - name: Migrations, SQL scripts and ER diagrams are up to date
         run: |
@@ -85,4 +89,6 @@ jobs:
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj --build-arg ASSEMBLY=Payani.Identity.Api backend
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj --build-arg ASSEMBLY=Payani.Fleet.Api backend
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj --build-arg ASSEMBLY=Payani.Trip.Api backend
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj --build-arg ASSEMBLY=Payani.Booking.Api backend
+          docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj --build-arg ASSEMBLY=Payani.Payment.Api backend
           docker build -f infra/docker/Service.Dockerfile --build-arg PROJECT=src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj --build-arg ASSEMBLY=Payani.DbMigrator backend

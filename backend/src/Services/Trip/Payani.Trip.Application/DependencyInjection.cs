@@ -15,6 +15,7 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssemblyContaining<CatalogService>(includeInternalTypes: true);
         services.AddScoped<CatalogService>();
+        services.AddScoped<SegmentQuoteService>();
         services.AddScoped<TripListing>();
         services.AddScoped<TripCommands>();
         services.AddScoped<OwnerTripService>();

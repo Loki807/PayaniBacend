@@ -790,3 +790,125 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [ArrivalUtc] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [DropPointName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [FromStopId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [FromStopName] nvarchar(60) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [OperatorName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [PickupPointName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [RefundTerms] varchar(200) NOT NULL DEFAULT '';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [RouteName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [ToStopId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [ToStopName] nvarchar(60) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    CREATE TABLE [booking].[Settings] (
+        [Id] int NOT NULL,
+        [CashEnabled] bit NOT NULL,
+        [PayHereEnabled] bit NOT NULL,
+        [CashLimitPerBooking] decimal(12,2) NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_Settings] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Settings_Singleton] CHECK ([Id] = 1)
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CashEnabled', N'CashLimitPerBooking', N'PayHereEnabled', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[booking].[Settings]'))
+        SET IDENTITY_INSERT [booking].[Settings] ON;
+    EXEC(N'INSERT INTO [booking].[Settings] ([Id], [CashEnabled], [CashLimitPerBooking], [PayHereEnabled], [UpdatedAt])
+    VALUES (1, CAST(1 AS bit), 25000.0, CAST(1 AS bit), ''2026-12-01T00:00:00.0000000Z'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CashEnabled', N'CashLimitPerBooking', N'PayHereEnabled', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[booking].[Settings]'))
+        SET IDENTITY_INSERT [booking].[Settings] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261209045655_BookingFlow'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261209045655_BookingFlow', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

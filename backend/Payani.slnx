@@ -14,6 +14,8 @@
   </Folder>
   <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/Booking/">
+    <Project Path="src/Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj" />
+    <Project Path="src/Services/Booking/Payani.Booking.Application/Payani.Booking.Application.csproj" />
     <Project Path="src/Services/Booking/Payani.Booking.Domain/Payani.Booking.Domain.csproj" />
     <Project Path="src/Services/Booking/Payani.Booking.Infrastructure/Payani.Booking.Infrastructure.csproj" />
   </Folder>
@@ -34,6 +36,8 @@
     <Project Path="src/Services/Notification/Payani.Notification.Infrastructure/Payani.Notification.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Payment/">
+    <Project Path="src/Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj" />
+    <Project Path="src/Services/Payment/Payani.Payment.Application/Payani.Payment.Application.csproj" />
     <Project Path="src/Services/Payment/Payani.Payment.Domain/Payani.Payment.Domain.csproj" />
     <Project Path="src/Services/Payment/Payani.Payment.Infrastructure/Payani.Payment.Infrastructure.csproj" />
   </Folder>
@@ -56,10 +60,12 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Payani.ApiGateway.Tests/Payani.ApiGateway.Tests.csproj" />
+    <Project Path="tests/Payani.Booking.IntegrationTests/Payani.Booking.IntegrationTests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.IntegrationTests/Payani.BuildingBlocks.IntegrationTests.csproj" />
     <Project Path="tests/Payani.BuildingBlocks.Tests/Payani.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Payani.Fleet.IntegrationTests/Payani.Fleet.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Identity.IntegrationTests/Payani.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Payani.Payment.IntegrationTests/Payani.Payment.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Persistence.IntegrationTests/Payani.Persistence.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Services.Domain.Tests/Payani.Services.Domain.Tests.csproj" />
     <Project Path="tests/Payani.Trip.IntegrationTests/Payani.Trip.IntegrationTests.csproj" />

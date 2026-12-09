@@ -103,6 +103,32 @@ public sealed class Booking : AggregateRoot
 
     public decimal RefundAmount { get; private set; }
 
+    /// <summary>Where the passengers board (null for a hire). Seats are held for the whole trip either way.</summary>
+    public Guid? FromStopId { get; private set; }
+
+    public Guid? ToStopId { get; private set; }
+
+    public string? FromStopName { get; private set; }
+
+    public string? ToStopName { get; private set; }
+
+    public string? RouteName { get; private set; }
+
+    public string? OperatorName { get; private set; }
+
+    public string? PickupPointName { get; private set; }
+
+    public string? DropPointName { get; private set; }
+
+    /// <summary>When the vehicle reaches the passengers' leaving stop.</summary>
+    public DateTime? ArrivalUtc { get; private set; }
+
+    /// <summary>
+    /// The refund rules the customer agreed to when booking, as "hours:percent" pairs from the longest notice down,
+    /// for example "24:90;6:50;0:0". A later policy change does not change an existing booking.
+    /// </summary>
+    public string RefundTerms { get; private set; } = string.Empty;
+
     public IReadOnlyCollection<BookingPassenger> Passengers => _passengers.AsReadOnly();
 
     public IReadOnlyCollection<BookedSeat> Seats => _seats.AsReadOnly();
@@ -121,7 +147,8 @@ public sealed class Booking : AggregateRoot
         Guid? holdId,
         DateTime? holdExpiresAt,
         Guid? pickupPointId = null,
-        Guid? dropPointId = null)
+        Guid? dropPointId = null,
+        BookingJourney? journey = null)
     {
         ArgumentNullException.ThrowIfNull(contact);
         ArgumentNullException.ThrowIfNull(passengers);
@@ -156,6 +183,20 @@ public sealed class Booking : AggregateRoot
             PickupPointId = pickupPointId,
             DropPointId = dropPointId,
         };
+
+        if (journey is not null)
+        {
+            booking.FromStopId = journey.FromStopId;
+            booking.ToStopId = journey.ToStopId;
+            booking.FromStopName = journey.FromStopName;
+            booking.ToStopName = journey.ToStopName;
+            booking.RouteName = journey.RouteName;
+            booking.OperatorName = journey.OperatorName;
+            booking.PickupPointName = journey.PickupPointName;
+            booking.DropPointName = journey.DropPointName;
+            booking.ArrivalUtc = journey.ArrivalUtc;
+            booking.RefundTerms = FormatTerms(journey.RefundRules);
+        }
 
         foreach (var passenger in passengers)
         {
@@ -210,6 +251,42 @@ public sealed class Booking : AggregateRoot
         HoldExpiresAt = null;
     }
 
+    /// <summary>
+    /// What the customer gets back when cancelling now: the refund percent of the fare paid (seat price less any
+    /// discount) for the notice given. The booking fee is not refunded. Unpaid bookings refund nothing.
+    /// </summary>
+    public decimal RefundDue(DateTime utcNow)
+    {
+        if (PaymentState != PaymentState.Paid)
+        {
+            return 0m;
+        }
+
+        var hours = (DepartureUtc - utcNow).TotalHours;
+        var percent = ParseTerms(RefundTerms).FirstOrDefault(rule => hours >= rule.MinHours)?.Percent ?? 0m;
+        return decimal.Round((SeatSubtotal - DiscountAmount) * percent / 100m, 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>A full refund, booking fee included: used when the operator or Payani cancels the trip.</summary>
+    public decimal FullRefundDue() => PaymentState == PaymentState.Paid ? TotalAmount : 0m;
+
+    /// <summary>
+    /// The payment arrived after the hold ran out (or after the booking was cancelled for non-payment). The seats
+    /// are gone, so the whole amount goes back to the customer. Returns the amount to refund, or 0 when this was
+    /// already handled.
+    /// </summary>
+    public decimal AcceptLatePayment()
+    {
+        if (Status is not (BookingStatus.Expired or BookingStatus.Cancelled) || PaymentState != PaymentState.Unpaid || PaymentMethod != PaymentMethod.PayHere)
+        {
+            return 0m;
+        }
+
+        PaymentState = PaymentState.Refunded;
+        RefundAmount = TotalAmount;
+        return TotalAmount;
+    }
+
     public void Expire()
     {
         EnsureStatus(BookingStatus.Pending);
@@ -237,6 +314,11 @@ public sealed class Booking : AggregateRoot
         if (PaymentState == PaymentState.Paid && refundAmount > 0)
         {
             PaymentState = refundAmount == TotalAmount ? PaymentState.Refunded : PaymentState.PartiallyRefunded;
+        }
+        else if (PaymentState == PaymentState.CashDue)
+        {
+            // Nobody travels, so the driver collects nothing.
+            PaymentState = PaymentState.Unpaid;
         }
 
         foreach (var passenger in _passengers)
@@ -279,6 +361,19 @@ public sealed class Booking : AggregateRoot
         }
     }
 
+    internal static string FormatTerms(IEnumerable<RefundRule> rules) =>
+        string.Join(';', rules.OrderByDescending(rule => rule.MinHours).Select(rule => $"{rule.MinHours}:{rule.Percent.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+
+    /// <summary>Reads <see cref="RefundTerms"/>, longest notice first.</summary>
+    public static IReadOnlyList<RefundRule> ParseTerms(string terms) =>
+        string.IsNullOrWhiteSpace(terms)
+            ? []
+            : terms.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(pair => pair.Split(':'))
+                .Select(parts => new RefundRule(int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture), decimal.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture)))
+                .OrderByDescending(rule => rule.MinHours)
+                .ToList();
+
     private static string NewReference()
     {
         Span<char> code = stackalloc char[8];
@@ -290,6 +385,22 @@ public sealed class Booking : AggregateRoot
         return $"PY-{new string(code)}";
     }
 }
+
+/// <summary>Cancelling at least <paramref name="MinHours"/> hours before departure refunds <paramref name="Percent"/>% of the fare.</summary>
+public sealed record RefundRule(int MinHours, decimal Percent);
+
+/// <summary>The passenger's part of the trip and the names shown on the ticket, copied when the booking is made.</summary>
+public sealed record BookingJourney(
+    Guid FromStopId,
+    Guid ToStopId,
+    string FromStopName,
+    string ToStopName,
+    string RouteName,
+    string OperatorName,
+    string? PickupPointName,
+    string? DropPointName,
+    DateTime ArrivalUtc,
+    IReadOnlyList<RefundRule> RefundRules);
 
 public sealed record BookingContact(string Name, string Phone, string? Email, bool IsForSomeoneElse, string LanguageCode);
 

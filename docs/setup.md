@@ -1,4 +1,4 @@
-# Setup and run guide (Phases 1–3)
+# Setup and run guide (Phases 1–4)
 
 ## 1. Install
 
@@ -37,8 +37,38 @@ dotnet user-secrets list
 
 Aspire starts SQL Server (with IdentityDb … ReportDb), RabbitMQ, Redis and Seq as containers (persistent, so they
 survive restarts). Then the **dbmigrator** applies every database's migrations and seed data and creates 14 days of
-demo trips, and exits ("Finished" in the dashboard). Identity (http://localhost:5101), Fleet (http://localhost:5102)
-and Trip (http://localhost:5103) start after it, and the gateway (http://localhost:5100) after them.
+demo trips, and exits ("Finished" in the dashboard). Identity (http://localhost:5101), Fleet (http://localhost:5102),
+Trip (http://localhost:5103), Booking (http://localhost:5104) and Payment (http://localhost:5105) start after it,
+and the gateway (http://localhost:5100) after them.
+
+### PayHere: simulator or sandbox
+
+In Development Payment Service uses the **PayHere simulator**: checkout opens a local page
+(http://localhost:5100/api/payment/simulator/checkout) with *Pay now*, *Cancel* and *Card declined*, and it sends a
+properly signed notification through the real webhook code. No PayHere account or secret is needed.
+
+To use the real **PayHere sandbox** instead:
+
+1. Sign up at https://sandbox.payhere.lk. Under *Settings → Domains & Credentials* add your domain (for local
+   testing your tunnel host, for example `abcd.ngrok-free.app`) and copy the **Merchant ID** and **Merchant Secret**.
+2. Under *Settings → API Keys* create a Business App with the *Refund* permission and copy the **App ID** and
+   **App Secret** (needed for refunds).
+3. Make the webhook reachable from the internet, for example `ngrok http 5100`.
+4. Store the values as user-secrets of the Payment API (never in appsettings or code):
+
+```bash
+cd backend
+p=src/Services/Payment/Payani.Payment.Api
+dotnet user-secrets set "PayHere:Mode" "Sandbox" --project $p
+dotnet user-secrets set "PayHere:MerchantId" "<merchant id>" --project $p
+dotnet user-secrets set "PayHere:MerchantSecret" "<merchant secret>" --project $p
+dotnet user-secrets set "PayHere:AppId" "<app id>" --project $p
+dotnet user-secrets set "PayHere:AppSecret" "<app secret>" --project $p
+dotnet user-secrets set "PayHere:NotifyUrl" "https://<your-ngrok-host>/api/payment/webhooks/payhere" --project $p
+```
+
+With docker-compose put the same values in `infra/.env` (`PAYHERE_MODE`, `PAYHERE_MERCHANT_ID`, …). Pay with the
+test card numbers from PayHere's sandbox documentation; no real money moves.
 
 ### Admin panel
 
@@ -64,7 +94,7 @@ docker compose ps
 Then either run everything in containers:
 
 ```bash
-docker compose --profile app up -d --build   # dbmigrator (runs once), identity :5101, fleet :5102, trip :5103, gateway :5100
+docker compose --profile app up -d --build   # dbmigrator (runs once), identity :5101, fleet :5102, trip :5103, booking :5104, payment :5105, gateway :5100
 ```
 
 or run the migrator, Identity and the gateway from the CLI or your IDE (set the same JWT key in both):
@@ -83,8 +113,8 @@ dotnet user-secrets set "ConnectionStrings:rabbitmq" "amqp://payani:<RABBITMQ_PA
 dotnet user-secrets set "ConnectionStrings:redis" "localhost:6379" --project src/Services/Identity/Payani.Identity.Api
 dotnet run --project src/Services/Identity/Payani.Identity.Api        # http://localhost:5101/swagger
 
-# Fleet and Trip: the same four settings, with fleetdb / tripdb
-for svc in Fleet:fleetdb Trip:tripdb; do
+# Fleet, Trip, Booking and Payment: the same four settings, with their own database
+for svc in Fleet:fleetdb Trip:tripdb Booking:bookingdb Payment:paymentdb; do
   p=src/Services/${svc%%:*}/Payani.${svc%%:*}.Api
   dotnet user-secrets set "Jwt:SigningKey" "<JWT_SIGNING_KEY from infra/.env>" --project $p
   dotnet user-secrets set "ConnectionStrings:${svc##*:}" "$(printenv ConnectionStrings__${svc##*:})" --project $p
@@ -93,6 +123,8 @@ for svc in Fleet:fleetdb Trip:tripdb; do
 done
 dotnet run --project src/Services/Fleet/Payani.Fleet.Api            # http://localhost:5102/swagger
 dotnet run --project src/Services/Trip/Payani.Trip.Api              # http://localhost:5103/swagger, /hangfire
+dotnet run --project src/Services/Booking/Payani.Booking.Api        # http://localhost:5104/swagger, /hangfire (finds Trip on :5103)
+dotnet run --project src/Services/Payment/Payani.Payment.Api        # http://localhost:5105/swagger, /hangfire (PayHere simulator)
 
 dotnet user-secrets set "Jwt:SigningKey" "<JWT_SIGNING_KEY from infra/.env>" --project src/ApiGateway/Payani.ApiGateway
 dotnet run --project src/ApiGateway/Payani.ApiGateway                # http://localhost:5100
@@ -139,7 +171,8 @@ Development it is written to the log (Seq: search `DEV OTP`), since the SMS prov
 | +94770000030 | Demo Driver | Driver |
 
 Every user also has the Customer role. Swagger: Identity http://localhost:5101/swagger, Fleet
-http://localhost:5102/swagger, Trip http://localhost:5103/swagger.
+http://localhost:5102/swagger, Trip http://localhost:5103/swagger, Booking http://localhost:5104/swagger, Payment
+http://localhost:5105/swagger.
 
 ### Try Fleet and Trip
 
@@ -153,11 +186,41 @@ curl -s $G/api/fleet/owners/me -H "Authorization: Bearer $OWNER_TOKEN" | jq .sta
 curl -s $G/api/trip/owner/schedules -H "Authorization: Bearer $OWNER_TOKEN" | jq '.items | length'
 ```
 
+### Book a seat and pay (Phase 4)
+
+```bash
+# as the demo customer (0770000010), TOKEN from "Sign in with a test user"; TRIP = a trip id from the search above
+TRIP=$(curl -s "$G/api/trip/search?fromStopId=$JAF&toStopId=$CMB&date=$(date -d tomorrow +%F)" | jq -r '.[0].tripId')
+curl -s "$G/api/booking/trips/$TRIP/seats" | jq '{availableSeats, first: .seats[0:4]}'
+HOLD=$(curl -s -X POST $G/api/booking/holds -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"tripId\":\"$TRIP\",\"seatNumbers\":[\"5\",\"6\"]}" | tee /dev/stderr | jq -r .holdId)
+BOOKING=$(curl -s -X POST $G/api/booking/bookings -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "{
+  \"holdId\":\"$HOLD\", \"paymentMethod\":1, \"promoCode\":\"WELCOME10\",
+  \"contact\":{\"name\":\"Kumar Raj\",\"phone\":\"0771112223\",\"email\":\"kumar@example.com\",\"isForSomeoneElse\":false},
+  \"passengers\":[{\"fullName\":\"Kumar Raj\",\"phoneNumber\":\"0771112223\",\"gender\":2},
+                  {\"fullName\":\"Malar Raj\",\"phoneNumber\":\"0771112224\",\"gender\":1}]}" | jq -r .id)
+# start PayHere checkout: the app posts .fields as a form to .actionUrl
+curl -s -X POST $G/api/payment/checkout -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"bookingId\":\"$BOOKING\"}" | tee /tmp/checkout.json | jq '{actionUrl, orderId, amount}'
+# the simulator's "Pay now" button, without a browser:
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -X POST $G/api/payment/simulator/complete \
+  -d "order_id=$(jq -r .orderId /tmp/checkout.json)&outcome=paid"
+sleep 3; curl -s $G/api/booking/bookings/$BOOKING -H "Authorization: Bearer $TOKEN" | jq '{status, paymentState, tickets: [.passengers[].ticket.code]}'
+# what cancelling would refund, then cancel
+curl -s $G/api/booking/bookings/$BOOKING/cancellation-quote -H "Authorization: Bearer $TOKEN" | jq
+curl -s -X POST $G/api/booking/bookings/$BOOKING/cancel -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"reason":"Plans changed"}' | jq '{status, refundAmount}'
+```
+
+`paymentMethod` is 1 for PayHere and 2 for cash to the driver (confirmed at once). Status 1 is Pending, 2
+Confirmed, 3 Cancelled, 4 Expired. In the browser, open the simulator by posting the checkout fields, or use the
+admin panel's Bookings and Payments pages to follow the booking. Refunds are sent by a job every minute.
+
 | Admin role | In the admin panel |
 |---|---|
 | SuperAdmin | everything, including admin roles and the audit log |
-| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users |
-| Finance | price rules, booking fees, refund policies (reads the rest of pricing) |
+| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users, cancelling bookings |
+| Finance | price rules, booking fees, refund policies, payment settings, commission, refund retries, cash collected |
 | Support | reads approvals, network, trips and users |
 
 | UI | URL | Login |
@@ -168,6 +231,7 @@ curl -s $G/api/trip/owner/schedules -H "Authorization: Bearer $OWNER_TOKEN" | jq
 | SSMS | `localhost,1433` | `sa` / your SQL password, tick *Trust server certificate* |
 | Admin panel | http://localhost:4300 | +94770000001, code 123456 |
 | Hangfire (trip jobs) | http://localhost:5103/hangfire | Development only |
+| Hangfire (booking expiry, refunds) | http://localhost:5104/hangfire, http://localhost:5105/hangfire | Development only |
 
 The database design, ER diagrams and SSMS scripts are described in [database.md](database.md).
 
@@ -178,12 +242,14 @@ cd backend
 dotnet build Payani.slnx
 dotnet test --project tests/Payani.BuildingBlocks.Tests             # 42 unit tests
 dotnet test --project tests/Payani.ApiGateway.Tests                 # 19 gateway tests (no Docker needed)
-dotnet test --project tests/Payani.Services.Domain.Tests            # 53 domain tests for every service
+dotnet test --project tests/Payani.Services.Domain.Tests            # 73 domain tests for every service
 dotnet test --project tests/Payani.BuildingBlocks.IntegrationTests  # 6 tests, Docker (SQL Server + RabbitMQ)
 dotnet test --project tests/Payani.Persistence.IntegrationTests     # 23 tests, Docker: all 8 databases, seed, constraints
 dotnet test --project tests/Payani.Identity.IntegrationTests        # 13 tests, Docker: the Identity API end to end
 dotnet test --project tests/Payani.Fleet.IntegrationTests           # 5 tests, Docker: onboarding and approvals
 dotnet test --project tests/Payani.Trip.IntegrationTests            # 18 tests, Docker: search, owner trips, admin
+dotnet test --project tests/Payani.Booking.IntegrationTests         # 14 tests, Docker (SQL Server + Redis): holds, saga, expiry
+dotnet test --project tests/Payani.Payment.IntegrationTests         # 11 tests, Docker: PayHere signatures, webhook, refunds, ledger
 ```
 
 The repository opts in to Microsoft Testing Platform in `backend/global.json`, so use `dotnet test --project …`
@@ -197,6 +263,8 @@ The repository opts in to Microsoft Testing Platform in `backend/global.json`, s
 | Port 1433/5672/6379/5341 already in use | Stop the other stack: Aspire and docker-compose use the same ports |
 | SQL Server container exits at once | The `sa` password is too weak: 8+ characters with upper, lower, digit and symbol |
 | SSMS: "certificate chain was issued by an authority that is not trusted" | Tick *Trust server certificate* |
+| `PayHere Sandbox/Live mode needs PayHere:MerchantId…` on start | Set the PayHere user-secrets above, or remove `PayHere:Mode` to use the simulator in Development |
+| Booking says `trip.unavailable` | Trip Service is not running on :5103 (or `services:trip-api` points elsewhere) |
 | Integration tests fail with Docker errors | Start Docker; on first run the SQL Server image (about 1.5 GB) is downloaded |
 | `otp.throttled` when asking for a code | Wait 60 seconds between codes for the same number (5 per hour). The gateway also allows 10 OTP calls per 5 minutes per IP |
 | Admin panel shows "Invalid PrimeUI License" | Set `PRIMEUI_LICENSE_KEY` before `npm start` (PayaniWebAdmin README) |

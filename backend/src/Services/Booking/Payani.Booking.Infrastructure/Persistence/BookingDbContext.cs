@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Payani.Booking.Application.Abstractions;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
 using Payani.Booking.Domain;
 using BookingEntity = Payani.Booking.Domain.Booking;
@@ -10,7 +11,7 @@ namespace Payani.Booking.Infrastructure.Persistence;
 /// BookingDb: trip inventory (local copy), bookings, passengers, booked seats, QR tickets, private/airport hire
 /// requests and quotes, reviews, promo codes and support tickets.
 /// </summary>
-public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options) : PayaniDbContext(options)
+public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options) : PayaniDbContext(options), IBookingDbContext
 {
     public const string SchemaName = "booking";
 
@@ -36,6 +37,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
 
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
 
+    public DbSet<BookingSettings> Settings => Set<BookingSettings>();
+
     protected override string Schema => SchemaName;
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
@@ -51,6 +54,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         modelBuilder.Entity<PromoCode>(ConfigurePromo);
         modelBuilder.Entity<PromoRedemption>(ConfigureRedemption);
         modelBuilder.Entity<SupportTicket>(ConfigureSupport);
+        modelBuilder.Entity<BookingSettings>(ConfigureSettings);
         BookingSeed.Apply(modelBuilder);
     }
 
@@ -95,6 +99,13 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         builder.Property(booking => booking.ContactEmail).HasMaxLength(200).IsUnicode(false);
         builder.Property(booking => booking.LanguageCode).HasMaxLength(2).IsUnicode(false).IsRequired();
         builder.Property(booking => booking.CancellationReason).HasMaxLength(300);
+        builder.Property(booking => booking.FromStopName).HasMaxLength(60);
+        builder.Property(booking => booking.ToStopName).HasMaxLength(60);
+        builder.Property(booking => booking.RouteName).HasMaxLength(100);
+        builder.Property(booking => booking.OperatorName).HasMaxLength(100);
+        builder.Property(booking => booking.PickupPointName).HasMaxLength(100);
+        builder.Property(booking => booking.DropPointName).HasMaxLength(100);
+        builder.Property(booking => booking.RefundTerms).HasMaxLength(200).IsUnicode(false).IsRequired();
 
         builder.HasIndex(booking => new { booking.PayerUserId, booking.CreatedAt });
         builder.HasIndex(booking => new { booking.TripId, booking.Status });
@@ -224,5 +235,13 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         builder.HasIndex(ticket => new { ticket.Status, ticket.Priority });
         builder.HasIndex(ticket => ticket.UserId);
         builder.HasIndex(ticket => ticket.BookingId).HasFilter("[BookingId] IS NOT NULL");
+    }
+
+    private static void ConfigureSettings(EntityTypeBuilder<BookingSettings> builder)
+    {
+        builder.ToTable("Settings", table => table.HasCheckConstraint("CK_Settings_Singleton", "[Id] = 1"));
+        builder.HasKey(settings => settings.Id);
+        builder.Property(settings => settings.Id).ValueGeneratedNever();
+        Money(builder.Property(settings => settings.CashLimitPerBooking));
     }
 }

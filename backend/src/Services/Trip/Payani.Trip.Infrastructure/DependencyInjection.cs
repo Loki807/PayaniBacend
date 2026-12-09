@@ -1,10 +1,8 @@
-using Hangfire;
-using Hangfire.SqlServer;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Payani.BuildingBlocks.Application.Abstractions;
+using Payani.BuildingBlocks.Infrastructure.Jobs;
 using Payani.BuildingBlocks.Infrastructure.Messaging;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
 using Payani.Trip.Application.Abstractions;
@@ -18,7 +16,6 @@ public static class DependencyInjection
 {
     public const string ServiceName = "trip";
     public const string DatabaseConnectionName = "tripdb";
-    public const string HangfireSchema = "hangfire";
 
     public static IHostApplicationBuilder AddTripInfrastructure(this IHostApplicationBuilder builder)
     {
@@ -37,28 +34,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IIntegrationEventPublisher, OutboxEventPublisher>();
 
         builder.Services.AddOptions<TripJobOptions>().Bind(builder.Configuration.GetSection(TripJobOptions.SectionName));
-        var jobs = builder.Configuration.GetSection(TripJobOptions.SectionName).Get<TripJobOptions>() ?? new TripJobOptions();
-        if (jobs.Enabled)
-        {
-            var connectionString = builder.Configuration.GetConnectionString(DatabaseConnectionName)!;
-            builder.Services.AddHangfire(configuration => configuration
-                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-                .UseSimpleAssemblyNameTypeSerializer()
-                .UseRecommendedSerializerSettings()
-                .UseSqlServerStorage(
-                    () => new SqlConnection(connectionString),
-                    new SqlServerStorageOptions
-                    {
-                        SchemaName = HangfireSchema,
-                        PrepareSchemaIfNecessary = true,
-                        QueuePollInterval = TimeSpan.FromSeconds(15),
-                    }));
-            builder.Services.AddHangfireServer(server =>
-            {
-                server.ServerName = $"{ServiceName}-{Environment.MachineName}";
-                server.WorkerCount = 2;
-            });
-        }
+        builder.AddPayaniHangfire(ServiceName, DatabaseConnectionName);
 
         return builder;
     }

@@ -1,15 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Payment.Application.Abstractions;
 using Payani.Payment.Domain;
 using PaymentEntity = Payani.Payment.Domain.Payment;
 
 namespace Payani.Payment.Infrastructure.Persistence;
 
 /// <summary>PaymentDb: payments, PayHere notifications, refunds, commission rates, owner ledger, payouts and payment settings.</summary>
-public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options) : PayaniDbContext(options)
+public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options) : PayaniDbContext(options), IPaymentDbContext
 {
     public const string SchemaName = "payment";
+
+    public DbSet<BookingCharge> Charges => Set<BookingCharge>();
 
     public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
 
@@ -29,6 +32,7 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<BookingCharge>(ConfigureCharge);
         modelBuilder.Entity<PaymentEntity>(ConfigurePayment);
         modelBuilder.Entity<PaymentNotification>(ConfigureNotification);
         modelBuilder.Entity<Refund>(ConfigureRefund);
@@ -42,6 +46,33 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
     private static void Money(PropertyBuilder<decimal> property) => property.HasPrecision(12, 2);
 
     private static void Currency(PropertyBuilder<string> property) => property.HasMaxLength(3).IsUnicode(false).IsFixedLength().IsRequired();
+
+    private static void ConfigureCharge(EntityTypeBuilder<BookingCharge> builder)
+    {
+        builder.ToTable("BookingCharges");
+        builder.Property(charge => charge.Id).ValueGeneratedNever();
+        builder.Ignore(charge => charge.BookingId);
+        builder.Ignore(charge => charge.IsPaid);
+        builder.Property(charge => charge.Reference).HasMaxLength(11).IsUnicode(false).IsRequired();
+        builder.HasIndex(charge => charge.Reference).IsUnique();
+        builder.Property(charge => charge.TripType).HasConversion<byte>();
+        builder.Property(charge => charge.PaymentMethod).HasConversion<byte>();
+        builder.Property(charge => charge.Status).HasConversion<byte>();
+        Money(builder.Property(charge => charge.SeatSubtotal));
+        Money(builder.Property(charge => charge.BookingFee));
+        Money(builder.Property(charge => charge.DiscountAmount));
+        Money(builder.Property(charge => charge.TotalAmount));
+        Money(builder.Property(charge => charge.CommissionAmount));
+        Money(builder.Property(charge => charge.RefundedAmount));
+        builder.Property(charge => charge.CommissionPercent).HasPrecision(5, 2);
+        Currency(builder.Property(charge => charge.Currency));
+        builder.Property(charge => charge.ContactName).HasMaxLength(100).IsRequired();
+        builder.Property(charge => charge.ContactPhone).HasMaxLength(16).IsUnicode(false).IsRequired();
+        builder.Property(charge => charge.ContactEmail).HasMaxLength(200).IsUnicode(false);
+        builder.Property(charge => charge.LanguageCode).HasMaxLength(2).IsUnicode(false).IsFixedLength().IsRequired();
+        builder.HasIndex(charge => new { charge.OwnerId, charge.DepartureUtc });
+        builder.HasIndex(charge => charge.PayerUserId);
+    }
 
     private static void ConfigurePayment(EntityTypeBuilder<PaymentEntity> builder)
     {
