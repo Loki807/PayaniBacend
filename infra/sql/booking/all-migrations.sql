@@ -955,3 +955,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110714_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [booking].[Bookings] ADD [RouteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110714_Phase8ReportsPayouts'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210110714_Phase8ReportsPayouts', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

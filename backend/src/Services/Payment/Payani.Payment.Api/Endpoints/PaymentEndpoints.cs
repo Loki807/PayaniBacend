@@ -5,6 +5,7 @@ using Payani.Payment.Application.Admin;
 using Payani.Payment.Application.Checkout;
 using Payani.Payment.Application.Notifications;
 using Payani.Payment.Application.Owners;
+using Payani.Payment.Application.Payouts;
 using Payani.ServiceDefaults.Http;
 
 namespace Payani.Payment.Api.Endpoints;
@@ -55,6 +56,20 @@ public static class PaymentEndpoints
                 (await service.LedgerAsync(new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize), cancellationToken)).ToHttpResult())
             .WithSummary("My ledger lines, newest first: fares, commission, refunds and cash collected")
             .Produces<PagedResult<LedgerEntryResponse>>();
+        owner.MapGet("/earnings", async (DateOnly from, DateOnly to, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.EarningsAsync(from, to, cancellationToken)).ToHttpResult())
+            .WithSummary("My earnings between two dates (Sri Lanka time, inclusive) and what is not paid out yet")
+            .Produces<EarningsSummary>()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        owner.MapGet("/payouts", async (int? page, int? pageSize, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.MineAsync(new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize), cancellationToken)).ToHttpResult())
+            .WithSummary("My weekly payouts, newest first")
+            .Produces<PagedResult<PayoutListItem>>();
+        owner.MapGet("/payouts/{payoutId:guid}", async (Guid payoutId, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.MineAsync(payoutId, cancellationToken)).ToHttpResult())
+            .WithSummary("One of my payouts with its lines")
+            .Produces<PayoutDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
     }

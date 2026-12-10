@@ -47,11 +47,13 @@ public static class DependencyInjection
             bus.AddConsumer<BookingConfirmedConsumer>();
             bus.AddConsumer<BookingCancelledConsumer>();
             bus.AddConsumer<BookingCashCollectedConsumer>();
+            bus.AddConsumer<OwnerPayeeUpdatedConsumer>();
         });
         builder.Services.AddScoped<IIntegrationEventPublisher, OutboxEventPublisher>();
         builder.Services.AddHttpClient<IPayHereRefunds, PayHereRefundClient>(http => http.Timeout = TimeSpan.FromSeconds(30));
 
         builder.Services.AddOptions<PaymentJobOptions>().Bind(builder.Configuration.GetSection(JobOptions.SectionName));
+        builder.Services.AddScoped<WeeklyPayoutJob>();
         builder.AddPayaniHangfire(ServiceName, DatabaseConnectionName);
 
         return builder;

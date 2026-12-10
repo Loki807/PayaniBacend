@@ -226,11 +226,19 @@ namespace Payani.Reporting.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("bit");
 
+                    b.Property<string>("OperatorName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<byte>("PaymentMethod")
                         .HasColumnType("tinyint");
+
+                    b.Property<decimal>("PlatformRevenue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -244,6 +252,10 @@ namespace Payani.Reporting.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("RouteId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RouteName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("SeatCount")
                         .HasColumnType("int");
@@ -313,6 +325,10 @@ namespace Payani.Reporting.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("PlatformRevenue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<decimal>("Refunds")
                         .HasPrecision(14, 2)
                         .HasColumnType("decimal(14,2)");
@@ -329,6 +345,43 @@ namespace Payani.Reporting.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("DailySales", "report");
+                });
+
+            modelBuilder.Entity("Payani.Reporting.Domain.PendingCommission", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BookingId");
+
+                    b.ToTable("PendingCommissions", "report");
+                });
+
+            modelBuilder.Entity("Payani.Reporting.Domain.ReportRoute", b =>
+                {
+                    b.Property<Guid>("RouteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FromCity")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ToCity")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("RouteId");
+
+                    b.ToTable("Routes", "report");
                 });
 
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.OutboxMessage", b =>

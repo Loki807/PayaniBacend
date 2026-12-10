@@ -26,3 +26,8 @@ public sealed class BookingCashCollectedConsumer(ChargeLifecycle charges) : ICon
 {
     public Task Consume(ConsumeContext<BookingCashCollected> context) => charges.OnCashCollectedAsync(context.Message, context.CancellationToken);
 }
+
+public sealed class OwnerPayeeUpdatedConsumer(Payani.Payment.Application.Payouts.PayeeDirectory payees) : IConsumer<OwnerPayeeUpdated>
+{
+    public Task Consume(ConsumeContext<OwnerPayeeUpdated> context) => payees.OnOwnerPayeeUpdatedAsync(context.Message, context.CancellationToken);
+}

@@ -51,6 +51,9 @@ public sealed class OwnerLedgerEntry : Entity
     public Guid? PayoutId { get; private set; }
 
     public void AssignToPayout(Guid payoutId) => PayoutId = payoutId;
+
+    /// <summary>The payout was cancelled or failed: the line is open again for the next settlement.</summary>
+    public void ReleaseFromPayout() => PayoutId = null;
 }
 
 /// <summary>A weekly settlement to an owner's bank account.</summary>
@@ -135,20 +138,92 @@ public sealed class Payout : AggregateRoot
         PaidAt = utcNow;
     }
 
+    /// <summary>The bank returned the transfer. The ledger lines go back to the owner's open balance.</summary>
     public void MarkFailed(string notes)
     {
+        if (Status != PayoutStatus.Approved)
+        {
+            throw new DomainException("payout.status", "Only an approved payout can fail.");
+        }
+
         Status = PayoutStatus.Failed;
         Notes = notes;
     }
 
+    /// <summary>The ledger line that records the money sent, posted when the payout is marked paid.</summary>
+    public OwnerLedgerEntry ToLedgerEntry(DateTime utcNow) =>
+        new(OwnerId, LedgerEntryType.Payout, -NetAmount, $"Payout {PeriodStart:yyyy-MM-dd} to {PeriodEnd:yyyy-MM-dd} ({BankReference})", utcNow, payoutId: Id);
+
+    /// <summary>Whether the payout still holds its ledger lines (draft, approved or paid).</summary>
+    public bool HoldsEntries => Status is PayoutStatus.Draft or PayoutStatus.Approved or PayoutStatus.Paid;
+
+    /// <summary>
+    /// Totals a set of unsettled ledger lines the way a payout shows them: fares (with adjustments), and commission,
+    /// refunds and cash collected as positive deductions. Net is the plain sum of the lines.
+    /// </summary>
+    public static Payout FromEntries(Guid ownerId, DateOnly periodStart, DateOnly periodEnd, IReadOnlyCollection<OwnerLedgerEntry> entries)
+    {
+        decimal Sum(params LedgerEntryType[] types) => entries.Where(entry => types.Contains(entry.EntryType)).Sum(entry => entry.Amount);
+        return new Payout(
+            ownerId,
+            periodStart,
+            periodEnd,
+            Sum(LedgerEntryType.Fare, LedgerEntryType.Adjustment),
+            -Sum(LedgerEntryType.Commission),
+            -Sum(LedgerEntryType.Refund),
+            -Sum(LedgerEntryType.CashCollected));
+    }
+
     public void Cancel(string notes)
     {
-        if (Status == PayoutStatus.Paid)
+        if (Status is not (PayoutStatus.Draft or PayoutStatus.Approved))
         {
-            throw new DomainException("payout.paid", "A paid payout cannot be cancelled.");
+            throw new DomainException("payout.status", "Only a draft or approved payout can be cancelled.");
         }
 
         Status = PayoutStatus.Cancelled;
         Notes = notes;
+    }
+}
+
+/// <summary>
+/// Where an owner's payouts go: a copy of the business name, phone and bank account kept by Fleet Service, received
+/// through <c>OwnerPayeeUpdated</c>. Payment Service never reads FleetDb.
+/// </summary>
+public sealed class OwnerPayee
+{
+    private OwnerPayee()
+    {
+    }
+
+    public OwnerPayee(Guid ownerId) => OwnerId = ownerId;
+
+    public Guid OwnerId { get; private set; }
+
+    public string BusinessName { get; private set; } = string.Empty;
+
+    public string PhoneNumber { get; private set; } = string.Empty;
+
+    public string? BankName { get; private set; }
+
+    public string? BranchName { get; private set; }
+
+    public string? AccountName { get; private set; }
+
+    public string? AccountNumber { get; private set; }
+
+    public DateTime UpdatedAt { get; private set; }
+
+    public bool HasBankAccount => !string.IsNullOrWhiteSpace(AccountNumber);
+
+    public void Update(string businessName, string phoneNumber, string? bankName, string? branchName, string? accountName, string? accountNumber, DateTime utcNow)
+    {
+        BusinessName = businessName;
+        PhoneNumber = phoneNumber;
+        BankName = bankName;
+        BranchName = branchName;
+        AccountName = accountName;
+        AccountNumber = accountNumber;
+        UpdatedAt = utcNow;
     }
 }

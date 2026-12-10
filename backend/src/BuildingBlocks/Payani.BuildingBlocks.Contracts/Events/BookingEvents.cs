@@ -50,7 +50,22 @@ public sealed record BookingConfirmed(
     string FromStopName,
     string ToStopName,
     IReadOnlyList<string> TicketCodes,
-    string? ContactEmail = null) : IntegrationEvent;
+    string? ContactEmail = null,
+    BookingFigures? Figures = null) : IntegrationEvent;
+
+/// <summary>
+/// The money and route of a confirmed booking, for Reporting Service. RouteId is null for private hires and airport
+/// transfers; RouteName is in the booking's language.
+/// </summary>
+public sealed record BookingFigures(
+    TripType TripType,
+    Guid? RouteId,
+    string? RouteName,
+    string? OperatorName,
+    int PassengerCount,
+    decimal SeatSubtotal,
+    decimal BookingFee,
+    decimal DiscountAmount);
 
 /// <summary>A booking was cancelled by the customer, an admin, a failed payment or an expired hold.</summary>
 public sealed record BookingCancelled(

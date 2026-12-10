@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<ReviewService>();
         services.AddScoped<PaymentOptionsQuery>();
         services.AddScoped<BookingAdminService>();
+        services.AddScoped<PromoAdminService>();
         services.AddScoped<BookingSaga>();
         services.AddScoped<Fleet.FleetBookingService>();
         services.AddScoped<Hire.HireService>();

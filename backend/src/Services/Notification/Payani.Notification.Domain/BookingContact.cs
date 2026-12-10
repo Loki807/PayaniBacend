@@ -68,11 +68,16 @@ public sealed class BookingContact : Entity
 
     public DateTime ConfirmedAt { get; private set; }
 
+    /// <summary>The scheduled route travelled, for "customers of a route" campaigns; null for hires.</summary>
+    public Guid? RouteId { get; private set; }
+
     public bool IsCancelled { get; private set; }
 
     public DateTime? RemindedAt { get; private set; }
 
     public void Cancel() => IsCancelled = true;
+
+    public void OnRoute(Guid? routeId) => RouteId = routeId;
 
     public void MarkReminded(DateTime utcNow) => RemindedAt = utcNow;
 

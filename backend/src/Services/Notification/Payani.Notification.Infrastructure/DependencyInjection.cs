@@ -33,6 +33,10 @@ public static class DependencyInjection
             bus.AddConsumer<BookingCancelledConsumer>();
             bus.AddConsumer<TripStartedConsumer>();
             bus.AddConsumer<HireQuoteReceivedConsumer>();
+            bus.AddConsumer<PayoutPaidConsumer>();
+            bus.AddConsumer<UserRegisteredConsumer>();
+            bus.AddConsumer<OwnerApprovedConsumer>();
+            bus.AddConsumer<DriverApprovedConsumer>();
         });
 
         builder.Services.AddOptions<NotificationOptions>()

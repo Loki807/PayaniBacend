@@ -120,6 +120,7 @@ public sealed class BookingCommands(
             request.PickupPointId,
             request.DropPointId,
             new BookingJourney(
+                quote.RouteId,
                 quote.From.StopId,
                 quote.To.StopId,
                 quote.From.Name,

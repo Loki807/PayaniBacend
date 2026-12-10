@@ -126,6 +126,7 @@ public sealed class FleetAdminService(
         if (!wasApproved)
         {
             await events.PublishAsync(new OwnerApproved(owner.Id, owner.UserId, owner.BusinessName, owner.PhoneNumber, adminId), cancellationToken);
+            await events.PublishAsync(owner.ToPayeeUpdated(), cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);

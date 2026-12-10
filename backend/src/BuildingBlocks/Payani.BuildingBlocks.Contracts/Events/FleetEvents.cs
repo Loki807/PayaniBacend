@@ -42,3 +42,17 @@ public sealed record VehicleSuspended(
     Guid OwnerId,
     string Reason,
     Guid SuspendedByAdminId) : IntegrationEvent;
+
+/// <summary>
+/// An owner's payee details changed (approval, profile or bank account). Payment Service keeps a copy for weekly
+/// payouts; the bank fields are null until the owner adds an account.
+/// </summary>
+public sealed record OwnerPayeeUpdated(
+    Guid OwnerId,
+    Guid UserId,
+    string BusinessName,
+    string PhoneNumber,
+    string? BankName,
+    string? BranchName,
+    string? AccountName,
+    string? AccountNumber) : IntegrationEvent;

@@ -57,6 +57,44 @@ public static class BookingAdminEndpoints
             .WithSummary("The payment methods Booking Service currently allows (change them in Payment Service)")
             .Produces<BookingSettingsResponse>();
 
+        var promos = app.MapGroup("/api/booking/admin/promo-codes").WithTags("Admin: promo codes");
+        promos.MapGet(string.Empty, async (string? search, bool? isActive, int? page, int? pageSize, PromoAdminService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.ListAsync(new PromoCodeFilter(search, isActive), new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize), cancellationToken)))
+            .RequireAuthorization(PayaniPolicies.Admin)
+            .WithSummary("Promo codes with how often they were used and the discount given")
+            .Produces<PagedResult<PromoCodeResponse>>();
+        promos.MapGet("/{promoId:guid}/redemptions", async (Guid promoId, PromoAdminService service, CancellationToken cancellationToken) =>
+                (await service.RedemptionsAsync(promoId, cancellationToken)).ToHttpResult())
+            .RequireAuthorization(PayaniPolicies.Admin)
+            .WithSummary("The latest 200 bookings that used the code")
+            .Produces<IReadOnlyList<PromoRedemptionResponse>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        promos.MapPost(string.Empty, async (CreatePromoCodeRequest request, PromoAdminService service, CancellationToken cancellationToken) =>
+                (await service.CreateAsync(request, cancellationToken)).ToHttpResult())
+            .RequireAuthorization(PayaniPolicies.Operations)
+            .WithSummary("Create a promo code: percent or fixed amount, dates, limits, and optionally one trip type or route")
+            .Produces<PromoCodeResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        promos.MapPut("/{promoId:guid}", async (Guid promoId, UpdatePromoCodeRequest request, PromoAdminService service, CancellationToken cancellationToken) =>
+                (await service.UpdateAsync(promoId, request, cancellationToken)).ToHttpResult())
+            .RequireAuthorization(PayaniPolicies.Operations)
+            .WithSummary("Change the description, end date, cap and limits")
+            .Produces<PromoCodeResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        promos.MapPost("/{promoId:guid}/activate", async (Guid promoId, PromoAdminService service, CancellationToken cancellationToken) =>
+                (await service.SetActiveAsync(promoId, true, cancellationToken)).ToHttpResult())
+            .RequireAuthorization(PayaniPolicies.Operations)
+            .Produces<PromoCodeResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        promos.MapPost("/{promoId:guid}/deactivate", async (Guid promoId, PromoAdminService service, CancellationToken cancellationToken) =>
+                (await service.SetActiveAsync(promoId, false, cancellationToken)).ToHttpResult())
+            .RequireAuthorization(PayaniPolicies.Operations)
+            .Produces<PromoCodeResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return app;
     }
 }

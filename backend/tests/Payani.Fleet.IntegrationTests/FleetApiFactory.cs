@@ -33,6 +33,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         var handle = bus.ConnectReceiveEndpoint("fleet-tests-events", endpoint =>
         {
             endpoint.Handler<OwnerApproved>(context => Events.Add(context.Message));
+            endpoint.Handler<OwnerPayeeUpdated>(context => Events.Add(context.Message));
             endpoint.Handler<VehicleApproved>(context => Events.Add(context.Message));
             endpoint.Handler<DriverApproved>(context => Events.Add(context.Message));
             endpoint.Handler<OwnerSuspended>(context => Events.Add(context.Message));

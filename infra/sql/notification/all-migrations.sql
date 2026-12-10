@@ -491,3 +491,91 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [notify].[BookingContacts] ADD [RouteId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    CREATE TABLE [notify].[AudienceMembers] (
+        [Id] uniqueidentifier NOT NULL,
+        [PhoneNumber] varchar(20) NOT NULL,
+        [UserId] uniqueidentifier NULL,
+        [OwnerId] uniqueidentifier NULL,
+        [Language] tinyint NOT NULL,
+        [IsCustomer] bit NOT NULL,
+        [IsOwner] bit NOT NULL,
+        [IsDriver] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_AudienceMembers] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Body', N'Channel', N'CreatedAt', N'CreatedBy', N'DeletedAt', N'DeletedBy', N'IsActive', N'IsDeleted', N'Key', N'Language', N'Subject', N'UpdatedAt', N'UpdatedBy') AND [object_id] = OBJECT_ID(N'[notify].[Templates]'))
+        SET IDENTITY_INSERT [notify].[Templates] ON;
+    EXEC(N'INSERT INTO [notify].[Templates] ([Id], [Body], [Channel], [CreatedAt], [CreatedBy], [DeletedAt], [DeletedBy], [IsActive], [IsDeleted], [Key], [Language], [Subject], [UpdatedAt], [UpdatedBy])
+    VALUES (''60000000-0000-4000-8000-000000000034'', N''Payani paid LKR {{amount}} to your bank for {{from}} to {{to}}. Bank reference: {{reference}}.'', CAST(1 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''payout.paid'', CAST(1 AS tinyint), NULL, NULL, NULL),
+    (''60000000-0000-4000-8000-000000000035'', N''{{from}} முதல் {{to}} வரையான காலத்துக்கு LKR {{amount}} உங்கள் வங்கிக் கணக்கில் Payani செலுத்தியது. வங்கி குறிப்பு: {{reference}}.'', CAST(1 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''payout.paid'', CAST(2 AS tinyint), NULL, NULL, NULL),
+    (''60000000-0000-4000-8000-000000000036'', N''{{from}} සිට {{to}} දක්වා කාලය සඳහා LKR {{amount}} Payani ඔබගේ බැංකු ගිණුමට ගෙවීය. බැංකු යොමුව: {{reference}}.'', CAST(1 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''payout.paid'', CAST(3 AS tinyint), NULL, NULL, NULL)');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Body', N'Channel', N'CreatedAt', N'CreatedBy', N'DeletedAt', N'DeletedBy', N'IsActive', N'IsDeleted', N'Key', N'Language', N'Subject', N'UpdatedAt', N'UpdatedBy') AND [object_id] = OBJECT_ID(N'[notify].[Templates]'))
+        SET IDENTITY_INSERT [notify].[Templates] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_BookingContacts_RouteId] ON [notify].[BookingContacts] ([RouteId]) WHERE [RouteId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_AudienceMembers_OwnerId] ON [notify].[AudienceMembers] ([OwnerId]) WHERE [OwnerId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_AudienceMembers_PhoneNumber] ON [notify].[AudienceMembers] ([PhoneNumber]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_AudienceMembers_UserId] ON [notify].[AudienceMembers] ([UserId]) WHERE [UserId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110738_Phase8ReportsPayouts'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210110738_Phase8ReportsPayouts', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

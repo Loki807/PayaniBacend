@@ -14,5 +14,10 @@ public static class PaymentErrors
     public static readonly Error RefundNotRetryable = Error.BusinessRule("refund.not_retryable", "Only failed refunds can be retried.");
     public static readonly Error CommissionNotFound = Error.NotFound("commission.not_found", "Commission rate was not found.");
     public static readonly Error NoPaymentMethod = Error.BusinessRule("settings.no_method", "At least one payment method must stay on.");
+    public static readonly Error PayoutNotFound = Error.NotFound("payout.not_found", "Payout was not found.");
+    public static readonly Error PayoutWeekStart = Error.BusinessRule("payout.week_start", "A payout week starts on a Monday.");
+    public static readonly Error PayoutWeekNotOver = Error.BusinessRule("payout.week_not_over", "This week has not ended yet.");
+    public static readonly Error PayeeBankMissing = Error.BusinessRule("payout.no_bank", "The owner has not added a bank account yet.");
+    public static readonly Error EarningsRange = Error.BusinessRule("earnings.range", "Choose a period of at most one year.");
     public static readonly Error NotOwner = Error.Forbidden("owner.required", "Only fleet owners have earnings.");
 }

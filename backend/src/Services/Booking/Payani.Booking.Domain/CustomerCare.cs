@@ -67,6 +67,11 @@ public sealed class PromoCode : AggregateRoot
             throw new DomainException("promo.percent", "A percentage discount must be between 1 and 100.");
         }
 
+        if (validToUtc <= validFromUtc)
+        {
+            throw new DomainException("promo.dates", "The end must be after the start.");
+        }
+
         Code = code.Trim().ToUpperInvariant();
         Description = description;
         DiscountType = type;
@@ -136,6 +141,28 @@ public sealed class PromoCode : AggregateRoot
     public void RecordUse() => UsedCount++;
 
     public void Deactivate() => IsActive = false;
+
+    public void Activate() => IsActive = true;
+
+    /// <summary>Changes what an admin may change after launch; the code, type and value stay fixed once used.</summary>
+    public void Update(string description, DateTime validToUtc, decimal? maxDiscount, int? usageLimit, int perUserLimit)
+    {
+        if (validToUtc <= ValidFrom)
+        {
+            throw new DomainException("promo.dates", "The end must be after the start.");
+        }
+
+        if (usageLimit is { } limit && limit < UsedCount)
+        {
+            throw new DomainException("promo.limit", "The usage limit cannot be lower than the times the code was already used.");
+        }
+
+        Description = description;
+        ValidTo = validToUtc;
+        MaxDiscount = maxDiscount;
+        UsageLimit = usageLimit;
+        PerUserLimit = perUserLimit;
+    }
 }
 
 /// <summary>One use of a promo code by a booking.</summary>

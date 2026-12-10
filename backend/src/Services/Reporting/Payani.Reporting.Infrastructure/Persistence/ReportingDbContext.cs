@@ -1,17 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Reporting.Application;
 using Payani.Reporting.Domain;
 
 namespace Payani.Reporting.Infrastructure.Persistence;
 
 /// <summary>ReportDb: read models fed by integration events, for the admin dashboard and owner statements.</summary>
-public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> options) : PayaniDbContext(options)
+public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> options) : PayaniDbContext(options), IReportingDbContext
 {
     public const string SchemaName = "report";
 
     public DbSet<BookingFact> BookingFacts => Set<BookingFact>();
 
     public DbSet<DailySalesSummary> DailySales => Set<DailySalesSummary>();
+
+    public DbSet<PendingCommission> PendingCommissions => Set<PendingCommission>();
+
+    public DbSet<ReportRoute> Routes => Set<ReportRoute>();
 
     protected override string Schema => SchemaName;
 
@@ -29,6 +34,9 @@ public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> opti
             builder.Property(fact => fact.Discount).HasPrecision(12, 2);
             builder.Property(fact => fact.Commission).HasPrecision(12, 2);
             builder.Property(fact => fact.RefundAmount).HasPrecision(12, 2);
+            builder.Property(fact => fact.PlatformRevenue).HasPrecision(12, 2);
+            builder.Property(fact => fact.RouteName).HasMaxLength(100);
+            builder.Property(fact => fact.OperatorName).HasMaxLength(100);
             builder.Ignore(fact => fact.TotalPaid);
             builder.HasIndex(fact => fact.Reference).IsUnique();
             builder.HasIndex(fact => new { fact.BookedDate, fact.OwnerId, fact.TripType });
@@ -38,7 +46,7 @@ public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> opti
         modelBuilder.Entity<DailySalesSummary>(builder =>
         {
             builder.ToTable("DailySales");
-            foreach (var money in new[] { "GrossFare", "BookingFees", "Discounts", "Commission", "Refunds", "OnlineAmount", "CashAmount" })
+            foreach (var money in new[] { "GrossFare", "BookingFees", "Discounts", "Commission", "Refunds", "OnlineAmount", "CashAmount", "PlatformRevenue" })
             {
                 builder.Property<decimal>(money).HasPrecision(14, 2);
             }
@@ -46,6 +54,24 @@ public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> opti
             builder.Property(summary => summary.TripType).HasConversion<byte>();
             builder.Ignore(summary => summary.NetToOwner);
             builder.HasIndex(summary => new { summary.Date, summary.OwnerId, summary.TripType }).IsUnique();
+        });
+
+        modelBuilder.Entity<PendingCommission>(builder =>
+        {
+            builder.ToTable("PendingCommissions");
+            builder.HasKey(pending => pending.BookingId);
+            builder.Property(pending => pending.BookingId).ValueGeneratedNever();
+            builder.Property(pending => pending.Amount).HasPrecision(12, 2);
+        });
+
+        modelBuilder.Entity<ReportRoute>(builder =>
+        {
+            builder.ToTable("Routes");
+            builder.HasKey(route => route.RouteId);
+            builder.Property(route => route.RouteId).ValueGeneratedNever();
+            builder.Property(route => route.FromCity).HasMaxLength(60).IsRequired();
+            builder.Property(route => route.ToCity).HasMaxLength(60).IsRequired();
+            builder.Ignore(route => route.Name);
         });
     }
 }
