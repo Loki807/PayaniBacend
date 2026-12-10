@@ -32,11 +32,11 @@ internal static class NotificationSeed
             "{{date}} {{time}} ට {{from}} සිට {{to}} දක්වා. ආසන {{seats}}. ගොඩවන විට QR ටිකට්පත පෙන්වන්න."),
 
         (TemplateKeys.BookingCancelled, NotificationChannel.Sms, Language.English, null,
-            "Payani booking {{reference}} is cancelled. Refund: LKR {{refund}}. It reaches your card in 5-7 working days."),
+            "Payani booking {{reference}} is cancelled. Refund: LKR {{refund}}. Card refunds take 5-7 working days."),
         (TemplateKeys.BookingCancelled, NotificationChannel.Sms, Language.Tamil, null,
-            "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது. திருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. 5-7 வேலை நாட்களில் உங்கள் அட்டைக்கு வரும்."),
+            "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது. திருப்பித் தொகை: LKR {{refund}}. அட்டைப் பணம் 5-7 வேலை நாட்களில் வரும்."),
         (TemplateKeys.BookingCancelled, NotificationChannel.Sms, Language.Sinhala, null,
-            "Payani වෙන්කිරීම {{reference}} අවලංගු කළා. ආපසු ගෙවීම: LKR {{refund}}. වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ කාඩ්පතට ලැබේ."),
+            "Payani වෙන්කිරීම {{reference}} අවලංගු කළා. ආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 කින් ලැබේ."),
         (TemplateKeys.BookingCancelled, NotificationChannel.Push, Language.English, "Booking cancelled",
             "Booking {{reference}} is cancelled. Refund LKR {{refund}}."),
         (TemplateKeys.BookingCancelled, NotificationChannel.Push, Language.Tamil, "முன்பதிவு ரத்துசெய்யப்பட்டது",
@@ -56,6 +56,35 @@ internal static class NotificationSeed
             "நினைவூட்டல்: Payani {{reference}}, {{from}} முதல் {{to}} வரை {{time}} மணிக்கு. ஏறும் இடம்: {{pickup}}."),
         (TemplateKeys.TripReminder, NotificationChannel.Sms, Language.Sinhala, null,
             "මතක් කිරීම: Payani {{reference}}, {{from}} සිට {{to}} දක්වා {{time}} ට. ගොඩවන ස්ථානය: {{pickup}}."),
+
+        // Added in Phase 7. New rows go at the end so the seeded ids of earlier rows never change.
+        (TemplateKeys.TripStarted, NotificationChannel.Push, Language.English, "Your trip has started",
+            "{{from}} to {{to}} is on the way. Tap to follow the vehicle live."),
+        (TemplateKeys.TripStarted, NotificationChannel.Push, Language.Tamil, "உங்கள் பயணம் தொடங்கியது",
+            "{{from}} முதல் {{to}} வரையான பயணம் புறப்பட்டுவிட்டது. வாகனத்தை நேரலையில் பார்க்கத் தட்டவும்."),
+        (TemplateKeys.TripStarted, NotificationChannel.Push, Language.Sinhala, "ඔබගේ ගමන ආරම්භ විය",
+            "{{from}} සිට {{to}} දක්වා ගමන ආරම්භ විය. වාහනය සජීවීව බැලීමට තට්ටු කරන්න."),
+
+        (TemplateKeys.HireQuote, NotificationChannel.Push, Language.English, "New quote",
+            "{{operator}} offers LKR {{price}} for your trip. Tap to compare quotes and accept one."),
+        (TemplateKeys.HireQuote, NotificationChannel.Push, Language.Tamil, "புதிய விலைக்குறிப்பு",
+            "{{operator}} உங்கள் பயணத்திற்கு LKR {{price}} வழங்குகிறது. விலைகளை ஒப்பிட்டு ஒன்றை ஏற்கத் தட்டவும்."),
+        (TemplateKeys.HireQuote, NotificationChannel.Push, Language.Sinhala, "නව මිල ගණන්",
+            "{{operator}} ඔබගේ ගමනට LKR {{price}} ක් ඉදිරිපත් කරයි. මිල සසඳා එකක් පිළිගැනීමට තට්ටු කරන්න."),
+
+        (TemplateKeys.BookingConfirmed, NotificationChannel.Email, Language.English, "Your Payani booking {{reference}} is confirmed",
+            "Hello {{name}},\n\nYour booking {{reference}} is confirmed.\n\nTrip: {{from}} to {{to}}\nDate: {{date}} at {{time}}\nSeats: {{seats}}\nTotal: LKR {{amount}}\n\nYour QR tickets: {{link}}\nShow the QR code to the driver when you board, and be at the pickup point 15 minutes early.\n\nThank you for travelling with Payani."),
+        (TemplateKeys.BookingConfirmed, NotificationChannel.Email, Language.Tamil, "உங்கள் Payani முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது",
+            "வணக்கம் {{name}},\n\nஉங்கள் முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது.\n\nபயணம்: {{from}} முதல் {{to}} வரை\nதிகதி: {{date}}, நேரம் {{time}}\nஇருக்கைகள்: {{seats}}\nமொத்தம்: LKR {{amount}}\n\nஉங்கள் QR டிக்கெட்டுகள்: {{link}}\nஏறும்போது சாரதியிடம் QR குறியீட்டைக் காட்டவும். ஏறும் இடத்திற்கு 15 நிமிடங்கள் முன்னதாக வரவும்.\n\nPayani உடன் பயணிப்பதற்கு நன்றி."),
+        (TemplateKeys.BookingConfirmed, NotificationChannel.Email, Language.Sinhala, "ඔබගේ Payani වෙන්කිරීම {{reference}} තහවුරුයි",
+            "ආයුබෝවන් {{name}},\n\nඔබගේ වෙන්කිරීම {{reference}} තහවුරු කළා.\n\nගමන: {{from}} සිට {{to}} දක්වා\nදිනය: {{date}}, වේලාව {{time}}\nආසන: {{seats}}\nමුළු මුදල: LKR {{amount}}\n\nඔබගේ QR ටිකට්පත්: {{link}}\nගොඩවන විට රියදුරුට QR කේතය පෙන්වන්න. ගොඩවන ස්ථානයට මිනිත්තු 15 කට කලින් පැමිණෙන්න.\n\nPayani සමඟ ගමන් කිරීම ගැන ස්තූතියි."),
+
+        (TemplateKeys.BookingCancelled, NotificationChannel.Email, Language.English, "Payani booking {{reference}} is cancelled",
+            "Your booking {{reference}} ({{from}} to {{to}}, {{date}} at {{time}}) is cancelled.\n\nRefund: LKR {{refund}}. Card refunds reach your account in 5-7 working days.\n\nIf you did not ask for this, please contact Payani support."),
+        (TemplateKeys.BookingCancelled, NotificationChannel.Email, Language.Tamil, "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது",
+            "உங்கள் முன்பதிவு {{reference}} ({{from}} முதல் {{to}} வரை, {{date}} {{time}}) ரத்துசெய்யப்பட்டது.\n\nதிருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. அட்டை மூலம் செலுத்திய பணம் 5-7 வேலை நாட்களில் உங்கள் கணக்கிற்கு வரும்.\n\nஇதை நீங்கள் கேட்கவில்லை என்றால் Payani உதவி சேவையைத் தொடர்புகொள்ளவும்."),
+        (TemplateKeys.BookingCancelled, NotificationChannel.Email, Language.Sinhala, "Payani වෙන්කිරීම {{reference}} අවලංගුයි",
+            "ඔබගේ වෙන්කිරීම {{reference}} ({{from}} සිට {{to}} දක්වා, {{date}} {{time}}) අවලංගු කළා.\n\nආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ ගිණුමට ලැබේ.\n\nඔබ මෙය ඉල්ලුවේ නැත්නම් Payani සහාය සේවාව අමතන්න."),
     ];
 
     public static void Apply(ModelBuilder modelBuilder)

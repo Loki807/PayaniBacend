@@ -193,6 +193,77 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxState", "messaging");
                 });
 
+            modelBuilder.Entity("Payani.Notification.Domain.BookingContact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("DepartureUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FromName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Language")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("PayerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime?>("RemindedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Seats")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ToName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId");
+
+                    b.HasIndex("IsCancelled", "RemindedAt", "DepartureUtc");
+
+                    b.ToTable("BookingContacts", "notify");
+                });
+
             modelBuilder.Entity("Payani.Notification.Domain.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
@@ -593,7 +664,7 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("60000000-0000-4000-8000-000000000010"),
-                            Body = "Payani booking {{reference}} is cancelled. Refund: LKR {{refund}}. It reaches your card in 5-7 working days.",
+                            Body = "Payani booking {{reference}} is cancelled. Refund: LKR {{refund}}. Card refunds take 5-7 working days.",
                             Channel = (byte)1,
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             CreatedBy = "seed",
@@ -605,7 +676,7 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("60000000-0000-4000-8000-000000000011"),
-                            Body = "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது. திருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. 5-7 வேலை நாட்களில் உங்கள் அட்டைக்கு வரும்.",
+                            Body = "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது. திருப்பித் தொகை: LKR {{refund}}. அட்டைப் பணம் 5-7 வேலை நாட்களில் வரும்.",
                             Channel = (byte)1,
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             CreatedBy = "seed",
@@ -617,7 +688,7 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("60000000-0000-4000-8000-000000000012"),
-                            Body = "Payani වෙන්කිරීම {{reference}} අවලංගු කළා. ආපසු ගෙවීම: LKR {{refund}}. වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ කාඩ්පතට ලැබේ.",
+                            Body = "Payani වෙන්කිරීම {{reference}} අවලංගු කළා. ආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 කින් ලැබේ.",
                             Channel = (byte)1,
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             CreatedBy = "seed",
@@ -739,6 +810,162 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Key = "trip.reminder",
                             Language = (byte)3
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000022"),
+                            Body = "{{from}} to {{to}} is on the way. Tap to follow the vehicle live.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "trip.started",
+                            Language = (byte)1,
+                            Subject = "Your trip has started"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000023"),
+                            Body = "{{from}} முதல் {{to}} வரையான பயணம் புறப்பட்டுவிட்டது. வாகனத்தை நேரலையில் பார்க்கத் தட்டவும்.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "trip.started",
+                            Language = (byte)2,
+                            Subject = "உங்கள் பயணம் தொடங்கியது"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000024"),
+                            Body = "{{from}} සිට {{to}} දක්වා ගමන ආරම්භ විය. වාහනය සජීවීව බැලීමට තට්ටු කරන්න.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "trip.started",
+                            Language = (byte)3,
+                            Subject = "ඔබගේ ගමන ආරම්භ විය"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000025"),
+                            Body = "{{operator}} offers LKR {{price}} for your trip. Tap to compare quotes and accept one.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "hire.quote",
+                            Language = (byte)1,
+                            Subject = "New quote"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000026"),
+                            Body = "{{operator}} உங்கள் பயணத்திற்கு LKR {{price}} வழங்குகிறது. விலைகளை ஒப்பிட்டு ஒன்றை ஏற்கத் தட்டவும்.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "hire.quote",
+                            Language = (byte)2,
+                            Subject = "புதிய விலைக்குறிப்பு"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000027"),
+                            Body = "{{operator}} ඔබගේ ගමනට LKR {{price}} ක් ඉදිරිපත් කරයි. මිල සසඳා එකක් පිළිගැනීමට තට්ටු කරන්න.",
+                            Channel = (byte)2,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "hire.quote",
+                            Language = (byte)3,
+                            Subject = "නව මිල ගණන්"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000028"),
+                            Body = "Hello {{name}},\n\nYour booking {{reference}} is confirmed.\n\nTrip: {{from}} to {{to}}\nDate: {{date}} at {{time}}\nSeats: {{seats}}\nTotal: LKR {{amount}}\n\nYour QR tickets: {{link}}\nShow the QR code to the driver when you board, and be at the pickup point 15 minutes early.\n\nThank you for travelling with Payani.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.confirmed",
+                            Language = (byte)1,
+                            Subject = "Your Payani booking {{reference}} is confirmed"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000029"),
+                            Body = "வணக்கம் {{name}},\n\nஉங்கள் முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது.\n\nபயணம்: {{from}} முதல் {{to}} வரை\nதிகதி: {{date}}, நேரம் {{time}}\nஇருக்கைகள்: {{seats}}\nமொத்தம்: LKR {{amount}}\n\nஉங்கள் QR டிக்கெட்டுகள்: {{link}}\nஏறும்போது சாரதியிடம் QR குறியீட்டைக் காட்டவும். ஏறும் இடத்திற்கு 15 நிமிடங்கள் முன்னதாக வரவும்.\n\nPayani உடன் பயணிப்பதற்கு நன்றி.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.confirmed",
+                            Language = (byte)2,
+                            Subject = "உங்கள் Payani முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000030"),
+                            Body = "ආයුබෝවන් {{name}},\n\nඔබගේ වෙන්කිරීම {{reference}} තහවුරු කළා.\n\nගමන: {{from}} සිට {{to}} දක්වා\nදිනය: {{date}}, වේලාව {{time}}\nආසන: {{seats}}\nමුළු මුදල: LKR {{amount}}\n\nඔබගේ QR ටිකට්පත්: {{link}}\nගොඩවන විට රියදුරුට QR කේතය පෙන්වන්න. ගොඩවන ස්ථානයට මිනිත්තු 15 කට කලින් පැමිණෙන්න.\n\nPayani සමඟ ගමන් කිරීම ගැන ස්තූතියි.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.confirmed",
+                            Language = (byte)3,
+                            Subject = "ඔබගේ Payani වෙන්කිරීම {{reference}} තහවුරුයි"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000031"),
+                            Body = "Your booking {{reference}} ({{from}} to {{to}}, {{date}} at {{time}}) is cancelled.\n\nRefund: LKR {{refund}}. Card refunds reach your account in 5-7 working days.\n\nIf you did not ask for this, please contact Payani support.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.cancelled",
+                            Language = (byte)1,
+                            Subject = "Payani booking {{reference}} is cancelled"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000032"),
+                            Body = "உங்கள் முன்பதிவு {{reference}} ({{from}} முதல் {{to}} வரை, {{date}} {{time}}) ரத்துசெய்யப்பட்டது.\n\nதிருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. அட்டை மூலம் செலுத்திய பணம் 5-7 வேலை நாட்களில் உங்கள் கணக்கிற்கு வரும்.\n\nஇதை நீங்கள் கேட்கவில்லை என்றால் Payani உதவி சேவையைத் தொடர்புகொள்ளவும்.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.cancelled",
+                            Language = (byte)2,
+                            Subject = "Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000033"),
+                            Body = "ඔබගේ වෙන්කිරීම {{reference}} ({{from}} සිට {{to}} දක්වා, {{date}} {{time}}) අවලංගු කළා.\n\nආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ ගිණුමට ලැබේ.\n\nඔබ මෙය ඉල්ලුවේ නැත්නම් Payani සහාය සේවාව අමතන්න.",
+                            Channel = (byte)3,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "booking.cancelled",
+                            Language = (byte)3,
+                            Subject = "Payani වෙන්කිරීම {{reference}} අවලංගුයි"
                         });
                 });
 

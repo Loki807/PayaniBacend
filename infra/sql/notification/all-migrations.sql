@@ -383,3 +383,111 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    CREATE TABLE [notify].[BookingContacts] (
+        [Id] uniqueidentifier NOT NULL,
+        [Reference] varchar(20) NOT NULL,
+        [TripId] uniqueidentifier NOT NULL,
+        [PayerUserId] uniqueidentifier NOT NULL,
+        [ContactName] nvarchar(150) NOT NULL,
+        [ContactPhone] varchar(20) NOT NULL,
+        [ContactEmail] nvarchar(256) NULL,
+        [Language] tinyint NOT NULL,
+        [FromName] nvarchar(150) NOT NULL,
+        [ToName] nvarchar(150) NOT NULL,
+        [Seats] nvarchar(200) NOT NULL,
+        [DepartureUtc] datetime2 NOT NULL,
+        [ConfirmedAt] datetime2 NOT NULL,
+        [IsCancelled] bit NOT NULL,
+        [RemindedAt] datetime2 NULL,
+        CONSTRAINT [PK_BookingContacts] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    EXEC(N'UPDATE [notify].[Templates] SET [Body] = N''Payani booking {{reference}} is cancelled. Refund: LKR {{refund}}. Card refunds take 5-7 working days.''
+    WHERE [Id] = ''60000000-0000-4000-8000-000000000010'';
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    EXEC(N'UPDATE [notify].[Templates] SET [Body] = N''Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது. திருப்பித் தொகை: LKR {{refund}}. அட்டைப் பணம் 5-7 வேலை நாட்களில் வரும்.''
+    WHERE [Id] = ''60000000-0000-4000-8000-000000000011'';
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    EXEC(N'UPDATE [notify].[Templates] SET [Body] = N''Payani වෙන්කිරීම {{reference}} අවලංගු කළා. ආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 කින් ලැබේ.''
+    WHERE [Id] = ''60000000-0000-4000-8000-000000000012'';
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Body', N'Channel', N'CreatedAt', N'CreatedBy', N'DeletedAt', N'DeletedBy', N'IsActive', N'IsDeleted', N'Key', N'Language', N'Subject', N'UpdatedAt', N'UpdatedBy') AND [object_id] = OBJECT_ID(N'[notify].[Templates]'))
+        SET IDENTITY_INSERT [notify].[Templates] ON;
+    EXEC(N'INSERT INTO [notify].[Templates] ([Id], [Body], [Channel], [CreatedAt], [CreatedBy], [DeletedAt], [DeletedBy], [IsActive], [IsDeleted], [Key], [Language], [Subject], [UpdatedAt], [UpdatedBy])
+    VALUES (''60000000-0000-4000-8000-000000000022'', N''{{from}} to {{to}} is on the way. Tap to follow the vehicle live.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''trip.started'', CAST(1 AS tinyint), N''Your trip has started'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000023'', N''{{from}} முதல் {{to}} வரையான பயணம் புறப்பட்டுவிட்டது. வாகனத்தை நேரலையில் பார்க்கத் தட்டவும்.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''trip.started'', CAST(2 AS tinyint), N''உங்கள் பயணம் தொடங்கியது'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000024'', N''{{from}} සිට {{to}} දක්වා ගමන ආරම්භ විය. වාහනය සජීවීව බැලීමට තට්ටු කරන්න.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''trip.started'', CAST(3 AS tinyint), N''ඔබගේ ගමන ආරම්භ විය'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000025'', N''{{operator}} offers LKR {{price}} for your trip. Tap to compare quotes and accept one.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''hire.quote'', CAST(1 AS tinyint), N''New quote'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000026'', N''{{operator}} உங்கள் பயணத்திற்கு LKR {{price}} வழங்குகிறது. விலைகளை ஒப்பிட்டு ஒன்றை ஏற்கத் தட்டவும்.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''hire.quote'', CAST(2 AS tinyint), N''புதிய விலைக்குறிப்பு'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000027'', N''{{operator}} ඔබගේ ගමනට LKR {{price}} ක් ඉදිරිපත් කරයි. මිල සසඳා එකක් පිළිගැනීමට තට්ටු කරන්න.'', CAST(2 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''hire.quote'', CAST(3 AS tinyint), N''නව මිල ගණන්'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000028'', CONCAT(CAST(N''Hello {{name}},'' AS nvarchar(max)), nchar(10), nchar(10), N''Your booking {{reference}} is confirmed.'', nchar(10), nchar(10), N''Trip: {{from}} to {{to}}'', nchar(10), N''Date: {{date}} at {{time}}'', nchar(10), N''Seats: {{seats}}'', nchar(10), N''Total: LKR {{amount}}'', nchar(10), nchar(10), N''Your QR tickets: {{link}}'', nchar(10), N''Show the QR code to the driver when you board, and be at the pickup point 15 minutes early.'', nchar(10), nchar(10), N''Thank you for travelling with Payani.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.confirmed'', CAST(1 AS tinyint), N''Your Payani booking {{reference}} is confirmed'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000029'', CONCAT(CAST(N''வணக்கம் {{name}},'' AS nvarchar(max)), nchar(10), nchar(10), N''உங்கள் முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது.'', nchar(10), nchar(10), N''பயணம்: {{from}} முதல் {{to}} வரை'', nchar(10), N''திகதி: {{date}}, நேரம் {{time}}'', nchar(10), N''இருக்கைகள்: {{seats}}'', nchar(10), N''மொத்தம்: LKR {{amount}}'', nchar(10), nchar(10), N''உங்கள் QR டிக்கெட்டுகள்: {{link}}'', nchar(10), N''ஏறும்போது சாரதியிடம் QR குறியீட்டைக் காட்டவும். ஏறும் இடத்திற்கு 15 நிமிடங்கள் முன்னதாக வரவும்.'', nchar(10), nchar(10), N''Payani உடன் பயணிப்பதற்கு நன்றி.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.confirmed'', CAST(2 AS tinyint), N''உங்கள் Payani முன்பதிவு {{reference}} உறுதிசெய்யப்பட்டது'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000030'', CONCAT(CAST(N''ආයුබෝවන් {{name}},'' AS nvarchar(max)), nchar(10), nchar(10), N''ඔබගේ වෙන්කිරීම {{reference}} තහවුරු කළා.'', nchar(10), nchar(10), N''ගමන: {{from}} සිට {{to}} දක්වා'', nchar(10), N''දිනය: {{date}}, වේලාව {{time}}'', nchar(10), N''ආසන: {{seats}}'', nchar(10), N''මුළු මුදල: LKR {{amount}}'', nchar(10), nchar(10), N''ඔබගේ QR ටිකට්පත්: {{link}}'', nchar(10), N''ගොඩවන විට රියදුරුට QR කේතය පෙන්වන්න. ගොඩවන ස්ථානයට මිනිත්තු 15 කට කලින් පැමිණෙන්න.'', nchar(10), nchar(10), N''Payani සමඟ ගමන් කිරීම ගැන ස්තූතියි.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.confirmed'', CAST(3 AS tinyint), N''ඔබගේ Payani වෙන්කිරීම {{reference}} තහවුරුයි'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000031'', CONCAT(CAST(N''Your booking {{reference}} ({{from}} to {{to}}, {{date}} at {{time}}) is cancelled.'' AS nvarchar(max)), nchar(10), nchar(10), N''Refund: LKR {{refund}}. Card refunds reach your account in 5-7 working days.'', nchar(10), nchar(10), N''If you did not ask for this, please contact Payani support.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.cancelled'', CAST(1 AS tinyint), N''Payani booking {{reference}} is cancelled'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000032'', CONCAT(CAST(N''உங்கள் முன்பதிவு {{reference}} ({{from}} முதல் {{to}} வரை, {{date}} {{time}}) ரத்துசெய்யப்பட்டது.'' AS nvarchar(max)), nchar(10), nchar(10), N''திருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. அட்டை மூலம் செலுத்திய பணம் 5-7 வேலை நாட்களில் உங்கள் கணக்கிற்கு வரும்.'', nchar(10), nchar(10), N''இதை நீங்கள் கேட்கவில்லை என்றால் Payani உதவி சேவையைத் தொடர்புகொள்ளவும்.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.cancelled'', CAST(2 AS tinyint), N''Payani முன்பதிவு {{reference}} ரத்துசெய்யப்பட்டது'', NULL, NULL),
+    (''60000000-0000-4000-8000-000000000033'', CONCAT(CAST(N''ඔබගේ වෙන්කිරීම {{reference}} ({{from}} සිට {{to}} දක්වා, {{date}} {{time}}) අවලංගු කළා.'' AS nvarchar(max)), nchar(10), nchar(10), N''ආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ ගිණුමට ලැබේ.'', nchar(10), nchar(10), N''ඔබ මෙය ඉල්ලුවේ නැත්නම් Payani සහාය සේවාව අමතන්න.''), CAST(3 AS tinyint), ''2026-12-01T00:00:00.0000000Z'', N''seed'', NULL, NULL, CAST(1 AS bit), CAST(0 AS bit), ''booking.cancelled'', CAST(3 AS tinyint), N''Payani වෙන්කිරීම {{reference}} අවලංගුයි'', NULL, NULL)');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Body', N'Channel', N'CreatedAt', N'CreatedBy', N'DeletedAt', N'DeletedBy', N'IsActive', N'IsDeleted', N'Key', N'Language', N'Subject', N'UpdatedAt', N'UpdatedBy') AND [object_id] = OBJECT_ID(N'[notify].[Templates]'))
+        SET IDENTITY_INSERT [notify].[Templates] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    CREATE INDEX [IX_BookingContacts_IsCancelled_RemindedAt_DepartureUtc] ON [notify].[BookingContacts] ([IsCancelled], [RemindedAt], [DepartureUtc]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    CREATE INDEX [IX_BookingContacts_TripId] ON [notify].[BookingContacts] ([TripId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210072116_NotificationDelivery'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210072116_NotificationDelivery', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

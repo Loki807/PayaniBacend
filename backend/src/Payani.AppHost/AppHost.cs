@@ -65,6 +65,10 @@ services.Add("payment", "../Services/Payment/Payani.Payment.Api/Payani.Payment.A
 services.Add("tracking", "../Services/Tracking/Payani.Tracking.Api/Payani.Tracking.Api.csproj", "trackingdb")
     .WithReference(booking).WaitFor(booking);
 
+// Notification sends SMS through Text.lk, pushes through Expo and e-mail over SMTP. In Development SMS and e-mail are
+// written to the log; set Sms__*, Email__* user-secrets on this project to send for real (see docs/setup.md).
+services.Add("notification", "../Services/Notification/Payani.Notification.Api/Payani.Notification.Api.csproj", "notifydb");
+
 // ---- API gateway (the only entry point for the apps) ----
 var gateway = builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")
     .WithExternalHttpEndpoints()

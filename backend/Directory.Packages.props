@@ -38,6 +38,7 @@
     <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
     <!-- Hangfire depends on an old Newtonsoft.Json with a known vulnerability; use the fixed release. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="MassTransit.RabbitMQ" Version="$(MassTransitVersion)" />
     <PackageVersion Include="MassTransit.EntityFrameworkCore" Version="$(MassTransitVersion)" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />

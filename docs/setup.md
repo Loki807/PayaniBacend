@@ -1,4 +1,4 @@
-# Setup and run guide (Phases 1–4)
+# Setup and run guide
 
 ## 1. Install
 
@@ -69,6 +69,39 @@ dotnet user-secrets set "PayHere:NotifyUrl" "https://<your-ngrok-host>/api/payme
 
 With docker-compose put the same values in `infra/.env` (`PAYHERE_MODE`, `PAYHERE_MERCHANT_ID`, …). Pay with the
 test card numbers from PayHere's sandbox documentation; no real money moves.
+
+### Notifications: SMS (Text.lk), push (Expo) and e-mail (SMTP)
+
+Notification Service (port 5107) sends the login code, booking confirmation and cancellation by SMS, push and
+e-mail, plus the "trip started", "new hire quote" and trip reminder (2 hours before departure) messages, in the
+customer's language. In Development SMS and e-mail go to the log (Seq: `DEV SMS`, `DEV EMAIL`) and pushes go to the
+Expo push service. The message log is at `GET /api/notification/admin/messages` (admins).
+
+To send real SMS, create an API token in the Text.lk dashboard (Developers, API) and use your approved sender id:
+
+```bash
+cd backend/src/Services/Notification/Payani.Notification.Api
+dotnet user-secrets set "Sms:Provider" "TextLk"
+dotnet user-secrets set "Sms:TextLk:ApiKey" "<your Text.lk API token>"
+dotnet user-secrets set "Sms:TextLk:SenderId" "<approved sender id, up to 11 characters>"
+```
+
+E-mail over SMTP (any provider, for example Gmail with an app password, Amazon SES or Brevo):
+
+```bash
+dotnet user-secrets set "Email:Provider" "Smtp"
+dotnet user-secrets set "Email:Host" "smtp.example.com"
+dotnet user-secrets set "Email:Port" "587"
+dotnet user-secrets set "Email:UserName" "<smtp user>"
+dotnet user-secrets set "Email:Password" "<smtp password>"
+dotnet user-secrets set "Email:FromAddress" "no-reply@your-domain.lk"
+```
+
+Then send yourself a test as an admin: `POST /api/notification/admin/test` with
+`{"channel":1,"recipient":"07XXXXXXXX","text":"Payani test"}` (channel 1 = SMS, 3 = e-mail). The answer shows what
+Text.lk or the SMTP server replied. Pushes need a development build of the apps (Expo Go cannot receive them on
+Android) and, for Android, FCM credentials uploaded to the Expo project (`eas credentials`). With docker-compose, set
+`SMS_PROVIDER`, `TEXTLK_*`, `EMAIL_PROVIDER` and `SMTP_*` in `infra/.env` instead.
 
 ### Admin panel
 
@@ -157,7 +190,8 @@ curl -s -X POST $G/api/identity/auth/refresh -H 'Content-Type: application/json'
 ```
 
 Local numbers (`0770000010`) and E.164 (`+94770000010`) both work. Any other number gets a real random code: in
-Development it is written to the log (Seq: search `DEV OTP`), since the SMS provider arrives in Phase 7.
+Development Notification Service writes the SMS to its log instead of sending it (Seq: search `DEV SMS`). Set up
+Text.lk as below to send real SMS.
 
 | Phone | User | Roles |
 |---|---|---|
@@ -172,7 +206,7 @@ Development it is written to the log (Seq: search `DEV OTP`), since the SMS prov
 
 Every user also has the Customer role. Swagger: Identity http://localhost:5101/swagger, Fleet
 http://localhost:5102/swagger, Trip http://localhost:5103/swagger, Booking http://localhost:5104/swagger, Payment
-http://localhost:5105/swagger.
+http://localhost:5105/swagger, Tracking http://localhost:5106/swagger, Notification http://localhost:5107/swagger.
 
 ### Try Fleet and Trip
 

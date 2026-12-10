@@ -92,7 +92,7 @@ public sealed class CapturingOtpSender : IOtpSender
 {
     private readonly ConcurrentDictionary<string, (string Code, string Language)> _last = new();
 
-    public Task SendAsync(string phoneNumber, string code, string languageCode, CancellationToken cancellationToken)
+    public Task SendAsync(string phoneNumber, string code, string languageCode, TimeSpan validFor, CancellationToken cancellationToken)
     {
         _last[phoneNumber] = (code, languageCode);
         return Task.CompletedTask;

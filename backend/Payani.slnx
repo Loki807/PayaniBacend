@@ -32,6 +32,8 @@
     <Project Path="src/Services/Identity/Payani.Identity.Infrastructure/Payani.Identity.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Services/Notification/">
+    <Project Path="src/Services/Notification/Payani.Notification.Api/Payani.Notification.Api.csproj" />
+    <Project Path="src/Services/Notification/Payani.Notification.Application/Payani.Notification.Application.csproj" />
     <Project Path="src/Services/Notification/Payani.Notification.Domain/Payani.Notification.Domain.csproj" />
     <Project Path="src/Services/Notification/Payani.Notification.Infrastructure/Payani.Notification.Infrastructure.csproj" />
   </Folder>
@@ -70,6 +72,7 @@
     <Project Path="tests/Payani.Payment.IntegrationTests/Payani.Payment.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Persistence.IntegrationTests/Payani.Persistence.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Services.Domain.Tests/Payani.Services.Domain.Tests.csproj" />
+    <Project Path="tests/Payani.Notification.IntegrationTests/Payani.Notification.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Tracking.IntegrationTests/Payani.Tracking.IntegrationTests.csproj" />
     <Project Path="tests/Payani.Trip.IntegrationTests/Payani.Trip.IntegrationTests.csproj" />
   </Folder>

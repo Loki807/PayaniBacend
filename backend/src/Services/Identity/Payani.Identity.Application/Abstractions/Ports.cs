@@ -2,10 +2,13 @@ using Payani.Identity.Domain.Users;
 
 namespace Payani.Identity.Application.Abstractions;
 
-/// <summary>Delivers an OTP code by SMS. Development logs the code; Phase 7 sends it through the SMS gateway.</summary>
+/// <summary>
+/// Hands an OTP code over for SMS delivery. Called before the challenge is saved, so an implementation that writes to
+/// the outbox commits in the same transaction: the SMS goes out only if the challenge was stored.
+/// </summary>
 public interface IOtpSender
 {
-    Task SendAsync(string phoneNumber, string code, string languageCode, CancellationToken cancellationToken);
+    Task SendAsync(string phoneNumber, string code, string languageCode, TimeSpan validFor, CancellationToken cancellationToken);
 }
 
 /// <summary>Per-phone OTP limits (cooldown between sends and a cap per hour), backed by Redis.</summary>
