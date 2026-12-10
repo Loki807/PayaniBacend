@@ -117,7 +117,7 @@ services:
       ConnectionStrings__bookingdb: &sql-booking "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__paymentdb: &sql-payment "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__trackingdb: &sql-tracking "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__notifydb: &sql-notify "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
     restart: "no"
 
@@ -319,6 +319,44 @@ services:
       - "5106:8080"
     restart: unless-stopped
 
+  notification-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Notification/Payani.Notification.Api/Payani.Notification.Api.csproj
+        ASSEMBLY: Payani.Notification.Api
+    image: payani/notification-api:local
+    container_name: payani-notification-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      Notifications__WebBaseUrl: ${WEB_BASE_URL:-http://localhost:4200}
+      # SMS: Log (Development only) or TextLk. E-mail: Log (Development only) or Smtp. Push always goes through Expo.
+      Sms__Provider: ${SMS_PROVIDER:-Log}
+      Sms__TextLk__ApiKey: ${TEXTLK_API_KEY:-}
+      Sms__TextLk__SenderId: ${TEXTLK_SENDER_ID:-}
+      Push__ExpoAccessToken: ${EXPO_ACCESS_TOKEN:-}
+      Email__Provider: ${EMAIL_PROVIDER:-Log}
+      Email__Host: ${SMTP_HOST:-}
+      Email__Port: ${SMTP_PORT:-587}
+      Email__UserName: ${SMTP_USER:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:-no-reply@payani.lk}
+      ConnectionStrings__notifydb: *sql-notify
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    ports:
+      - "5107:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -340,6 +378,8 @@ services:
       payment-api:
         condition: service_started
       tracking-api:
+        condition: service_started
+      notification-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

@@ -49,7 +49,8 @@ public sealed record BookingConfirmed(
     PaymentMethod PaymentMethod,
     string FromStopName,
     string ToStopName,
-    IReadOnlyList<string> TicketCodes) : IntegrationEvent;
+    IReadOnlyList<string> TicketCodes,
+    string? ContactEmail = null) : IntegrationEvent;
 
 /// <summary>A booking was cancelled by the customer, an admin, a failed payment or an expired hold.</summary>
 public sealed record BookingCancelled(
@@ -72,3 +73,16 @@ public sealed record BookingCashCollected(
     decimal Amount,
     string Currency,
     DateTime CollectedAtUtc) : IntegrationEvent;
+
+/// <summary>
+/// An owner answered a private hire or airport transfer request with a price. Published by Booking Service so
+/// Notification Service can tell the customer (push) that a quote is waiting.
+/// </summary>
+public sealed record HireQuoteReceived(
+    Guid HireRequestId,
+    Guid QuoteId,
+    Guid CustomerUserId,
+    string OperatorName,
+    decimal Price,
+    string Currency,
+    DateTime ValidUntilUtc) : IntegrationEvent;

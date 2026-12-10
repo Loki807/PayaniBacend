@@ -39,7 +39,7 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         builder.Services.AddSingleton<IOtpThrottle, RedisOtpThrottle>();
-        builder.Services.AddSingleton<IOtpSender, LoggingOtpSender>();
+        builder.Services.AddScoped<IOtpSender, OutboxOtpSender>();
         builder.Services.AddScoped<IIntegrationEventPublisher, OutboxEventPublisher>();
         builder.Services.AddHostedService<IdentityCleanupService>();
 

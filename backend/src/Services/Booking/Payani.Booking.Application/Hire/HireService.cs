@@ -312,6 +312,9 @@ public sealed class HireService(
 
         var description = $"{vehicle.RegistrationNumber} · {vehicle.SeatCount} seats{(vehicle.HasAirConditioning ? " · A/C" : string.Empty)}";
         var quote = hire.AddQuote(fleet.Value.OwnerId, fleet.Value.BusinessName, vehicle.VehicleId, description, request.Price, string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim(), validUntil, isFixedPrice: false);
+        await events.PublishAsync(
+            new HireQuoteReceived(hire.Id, quote.Id, hire.CustomerUserId, quote.OperatorName, quote.Price, quote.Currency, quote.ValidUntil),
+            cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return ToResponse(quote);
     }

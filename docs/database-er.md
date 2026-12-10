@@ -720,6 +720,23 @@ erDiagram
 
 ```mermaid
 erDiagram
+    BookingContacts {
+        uniqueidentifier Id PK
+        datetime2 ConfirmedAt
+        nvarchar_256 ContactEmail "null"
+        nvarchar_150 ContactName
+        varchar_20 ContactPhone
+        datetime2 DepartureUtc
+        nvarchar_150 FromName
+        bit IsCancelled
+        tinyint Language
+        uniqueidentifier PayerUserId
+        varchar_20 Reference
+        datetime2 RemindedAt "null"
+        nvarchar_200 Seats
+        nvarchar_150 ToName
+        uniqueidentifier TripId
+    }
     Campaigns {
         uniqueidentifier Id PK
         tinyint Audience

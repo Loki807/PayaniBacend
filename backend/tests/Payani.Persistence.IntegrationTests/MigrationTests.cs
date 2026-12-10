@@ -63,7 +63,7 @@ public sealed class MigrationTests(DatabaseFixture fixture)
         (await booking.PromoCodes.SingleAsync(Ct)).Code.ShouldBe("WELCOME10");
         (await payment.CommissionRates.SingleAsync(Ct)).Percent.ShouldBe(10m);
         (await payment.Settings.SingleAsync(Ct)).CashEnabled.ShouldBeTrue();
-        (await notify.Templates.CountAsync(Ct)).ShouldBe(21);
+        (await notify.Templates.CountAsync(Ct)).ShouldBe(33);
     }
 
     [Fact]

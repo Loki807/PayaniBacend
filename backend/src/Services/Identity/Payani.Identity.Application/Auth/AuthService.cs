@@ -58,7 +58,6 @@ public sealed class AuthService(
         var code = isTestNumber ? DemoData.TestOtpCode : OtpChallenge.GenerateCode(Otp.CodeLength);
         var challenge = OtpChallenge.Create(phone, code, UtcNow, TimeSpan.FromSeconds(Otp.LifetimeSeconds), Otp.MaxAttempts, client.IpAddress);
         db.OtpChallenges.Add(challenge);
-        await db.SaveChangesAsync(cancellationToken);
 
         if (isTestNumber)
         {
@@ -69,8 +68,10 @@ public sealed class AuthService(
             var language = request.LanguageCode
                 ?? await db.Users.Where(user => user.PhoneNumber == phone).Select(user => user.LanguageCode).FirstOrDefaultAsync(cancellationToken)
                 ?? "en";
-            await otpSender.SendAsync(phone, code, language, cancellationToken);
+            await otpSender.SendAsync(phone, code, language, TimeSpan.FromSeconds(Otp.LifetimeSeconds), cancellationToken);
         }
+
+        await db.SaveChangesAsync(cancellationToken);
 
         return new RequestOtpResponse(challenge.Id, phone, challenge.ExpiresAt, Otp.ResendCooldownSeconds, isTestNumber ? DemoData.TestOtpCode.Length : Otp.CodeLength);
     }

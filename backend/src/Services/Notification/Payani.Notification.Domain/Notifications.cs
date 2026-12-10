@@ -49,6 +49,8 @@ public static class TemplateKeys
     public const string BookingConfirmed = "booking.confirmed";
     public const string BookingCancelled = "booking.cancelled";
     public const string TripReminder = "trip.reminder";
+    public const string TripStarted = "trip.started";
+    public const string HireQuote = "hire.quote";
 }
 
 /// <summary>
@@ -98,6 +100,10 @@ public sealed partial class NotificationTemplate : AuditableEntity
     /// <summary>Fills {{placeholders}}; unknown placeholders are left empty so a missing value never leaks braces to users.</summary>
     public static string Render(string text, IReadOnlyDictionary<string, string> values) =>
         Placeholder().Replace(text, match => values.TryGetValue(match.Groups[1].Value, out var value) ? value : string.Empty);
+
+    /// <summary>The placeholder names used in <paramref name="text"/>, in order of appearance.</summary>
+    public static IEnumerable<string> PlaceholdersIn(string text) =>
+        Placeholder().Matches(text).Select(match => match.Groups[1].Value);
 
     [GeneratedRegex(@"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")]
     private static partial Regex Placeholder();

@@ -1,11 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Notification.Application;
 using Payani.Notification.Domain;
 
 namespace Payani.Notification.Infrastructure.Persistence;
 
-/// <summary>NotifyDb: message templates in en/ta/si, the sent-message log, push device tokens and campaigns.</summary>
-public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext> options) : PayaniDbContext(options)
+/// <summary>
+/// NotifyDb: message templates in en/ta/si, the sent-message log, push device tokens, campaigns and the contacts of
+/// confirmed bookings (copied from BookingConfirmed for later messages).
+/// </summary>
+public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext> options) : PayaniDbContext(options), INotificationDbContext
 {
     public const string SchemaName = "notify";
 
@@ -16,6 +20,8 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
 
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<BookingContact> BookingContacts => Set<BookingContact>();
 
     protected override string Schema => SchemaName;
 
@@ -77,6 +83,21 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             builder.Property(campaign => campaign.BodyTa).HasMaxLength(1000).IsRequired();
             builder.Property(campaign => campaign.BodySi).HasMaxLength(1000).IsRequired();
             builder.HasIndex(campaign => new { campaign.Status, campaign.ScheduledAt });
+        });
+
+        modelBuilder.Entity<BookingContact>(builder =>
+        {
+            builder.ToTable("BookingContacts");
+            builder.Property(contact => contact.Reference).HasMaxLength(20).IsUnicode(false).IsRequired();
+            builder.Property(contact => contact.ContactName).HasMaxLength(150).IsRequired();
+            builder.Property(contact => contact.ContactPhone).HasMaxLength(20).IsUnicode(false).IsRequired();
+            builder.Property(contact => contact.ContactEmail).HasMaxLength(256);
+            builder.Property(contact => contact.Language).HasConversion<byte>();
+            builder.Property(contact => contact.FromName).HasMaxLength(150).IsRequired();
+            builder.Property(contact => contact.ToName).HasMaxLength(150).IsRequired();
+            builder.Property(contact => contact.Seats).HasMaxLength(200).IsRequired();
+            builder.HasIndex(contact => contact.TripId);
+            builder.HasIndex(contact => new { contact.IsCancelled, contact.RemindedAt, contact.DepartureUtc });
         });
 
         NotificationSeed.Apply(modelBuilder);
