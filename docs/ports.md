@@ -20,7 +20,8 @@
 | Seq (logs) | 5341 | http://localhost:5341 |
 | Angular customer site (Phase 7) | 4200 | http://localhost:4200 |
 | Angular admin panel (Phase 3) | 4300 | http://localhost:4300 |
-| Expo dev server (Phase 5) | 8081 | |
+| Expo dev server, customer app (Phase 5) | 8081 | |
+| Expo dev server, driver app (Phase 6) | 8082 | |
 
 Inside docker-compose, every .NET container listens on 8080 and the gateway is published as 5100.
 Services are added to the gateway, the AppHost and docker-compose in their phase.

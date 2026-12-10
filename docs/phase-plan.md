@@ -27,6 +27,9 @@ pull request with run instructions → review and OK from the product owner → 
   - SignalR hub with a Redis backplane: `Watch(tripId)` / `Unwatch(tripId)`, pushes `Position` and `Status`; only admins, the trip's owner or driver, and customers booked on the trip may watch
   - `GET /api/tracking/trips/{id}` (last position and status), `GET /api/tracking/admin/running`
 - **Tests**: 3 Trip fleet tests, 8 fleet and hire tests in Booking, 4 Tracking tests (positions, hub access, live push)
+- **Driver app** (`apps/driver` in PayaniCustomerApp): owner and driver sign-in, the day's trips and hire jobs, start and end, passenger list with board, no-show and cash received, QR ticket scan with the camera, GPS shared in the background during a trip (development build; while open in Expo Go), owners' hire requests and quotes
+- **Customer app**: private van and airport transfer requests (fixed airport prices book at once), quotes that refresh while waiting, accept and pay with PayHere or cash; live map of the vehicle (react-native-maps + SignalR) from an hour before departure
+- **Shared mobile packages**: `packages/core` (session, storage, errors, formatting) used by both apps; the API client gains Tracking and `watchTrip` for the hub
 - Owner sign-up with documents in the app, schedule editing and earnings moved to Phase 8 with payouts (decided 2026-12-10)
 
 ## What Phase 5 delivers
