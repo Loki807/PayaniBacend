@@ -10,9 +10,29 @@ pull request with run instructions → review and OK from the product owner → 
 | 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | Done |
 | 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | Done |
 | 5 | Customer Expo app for bus and shared van: search, seat map, booking, payment, QR tickets, cancel, reviews | PayaniCustomerApp, PayaniBacend | Done |
-| 6 | Driver Expo app (`apps/driver` in the PayaniCustomerApp monorepo): trips, passenger list, QR scan, no-show, start and end trip, background GPS, hire quotes; Tracking Service and live tracking in the customer app; private van hire and airport transfer booking (request, owner quote, accept) | PayaniCustomerApp, PayaniBacend | In review |
-| 7 | Notification Service (SMS, push, email) and the Angular SSR customer website | PayaniBacend, PayaniWebAdmin | Planned |
-| 8 | Reporting, payouts, owner sign-up with documents in the owner app, schedule editing and earnings, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+| 6 | Driver Expo app (`apps/driver` in the PayaniCustomerApp monorepo): trips, passenger list, QR scan, no-show, start and end trip, background GPS, hire quotes; Tracking Service and live tracking in the customer app; private van hire and airport transfer booking (request, owner quote, accept) | PayaniCustomerApp, PayaniBacend | Done |
+| 7 | Notification Service (SMS via Text.lk, push via Expo, email via SMTP), push in both apps, the Angular SSR customer website and the admin Notifications page | PayaniBacend, PayaniWebAdmin, PayaniCustomerApp | In review |
+| 8 | Reporting, payouts, push and SMS campaigns from the admin panel, owner sign-up with documents in the owner app, schedule editing and earnings, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+
+## What Phase 7 delivers
+
+- **Notification Service** (`/api/notification`, port 5107)
+  - SMS through Text.lk, push through the Expo push service (FCM and APNs underneath), email through SMTP (MailKit); keys only in user-secrets or environment variables. In Development the senders write the message to the log instead (`DEV SMS ...`); the service refuses to start with log senders outside Development
+  - Sign-in codes: Identity publishes `OtpRequested` through its outbox and Notification sends the SMS; the stored copy hides the code
+  - Booking confirmed (SMS with a link to the QR tickets, `/t/<codes>` on the website, plus email when the booking has one), booking cancelled (with the refund), trip reminder 2 hours before departure (job every 5 minutes), trip started (push), new hire quote (push)
+  - 33 templates (SMS, push, email × ta, en, si) that admins can reword; placeholders are checked; falls back to English when a language is missing
+  - Message log with status, provider id, error and attempts; failed messages are retried for 6 hours (every 10 minutes); messages older than a year are deleted (03:45 Sri Lanka time)
+  - Push devices: `POST /api/notification/devices` and `DELETE /api/notification/devices/{token}`; tokens Expo reports as gone are switched off
+  - Admin: templates, message log with resend, test SMS or email (`/api/notification/admin/...`)
+  - 17 integration tests (templates, every event, reminders, retries, devices, admin, Text.lk and Expo request formats)
+- **Customer and driver apps**: register for push after sign-in, unregister on sign-out, Android channel, a tap opens the booking, the live trip or the hire request
+- **Customer website** (`payani-web` in PayaniWebAdmin, Angular SSR, port 4200 in development, 4000 when built)
+  - Search, results with filters and sorting, trip page with the seat map (or seat count for shared vans) and a 10-minute hold, checkout (passengers, pickup and drop, booking for someone else, promo code, PayHere or cash), PayHere hand-off and return pages, My bookings with QR tickets, cancel with the refund shown first, reviews, private van and airport transfer requests with quotes, account with saved passengers
+  - Public ticket page for the SMS link (`/t/<code>.<code>`), route pages (`/bus/<slug>`, `/van/<slug>`), routes list, about, FAQ, contact, terms, privacy and refund policy
+  - Tamil, Sinhala and English (cookie `payani_lang` or `?lang=`), rendered on the server in the visitor's language; titles, descriptions, canonical links, JSON-LD (BusTrip, FAQPage), `sitemap.xml` and `robots.txt`
+  - Account pages render in the browser; public pages on the server
+- **Admin panel**: Notifications page (wording, sent messages with resend, test message); the API clients moved to `projects/shared` and are used by both Angular apps
+- Push and SMS campaigns from the admin panel move to Phase 8 (decided 2026-12-10). Live tracking stays in the app; the website does not show it
 
 ## What Phase 6 delivers
 

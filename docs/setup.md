@@ -115,6 +115,21 @@ npm start                    # http://localhost:4300, talks to the gateway on 51
 Sign in with **+94770000001** (SuperAdmin) and code **123456**. The other admin numbers below show what each role
 can do. Set `PRIMEUI_LICENSE_KEY` to hide PrimeNG's licence notice (see that repo's README).
 
+### Customer website
+
+In another terminal, from the PayaniWebAdmin repo (after `npm ci`):
+
+```bash
+npm run start:web            # http://localhost:4200, server-side rendered, talks to the gateway on 5100
+```
+
+PayHere sends the browser back to `http://localhost:4200/booking/<id>/done` (the Development `PayHere:ReturnUrl`),
+so keep the website on port 4200 when you test card payments. Sign in with the demo customer **0770000010** and
+code **123456**. A production build runs with `npm run build:web` and
+`PORT=4000 API_INTERNAL_URL=http://localhost:5100 SITE_URL=https://payani.lk npm run serve:ssr:payani-web`.
+For a public site, add its address to the gateway's `Cors:AllowedOrigins` and set `PayHere:ReturnUrl`,
+`PayHere:CancelUrl` and `Notifications:WebBaseUrl` to it.
+
 ## 3. Run with docker-compose (alternative)
 
 ```bash
