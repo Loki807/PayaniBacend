@@ -8,11 +8,28 @@ pull request with run instructions → review and OK from the product owner → 
 | 1 | Solution setup: folders, Aspire AppHost, docker-compose (SQL Server, RabbitMQ, Redis, Seq), YARP gateway, BuildingBlocks, CI | PayaniBacend | Done |
 | 2 | Identity Service (phone OTP, JWT + rotating refresh tokens, roles) and the database design for every service: ER diagrams, EF entities, migrations, SSMS scripts, seed data | PayaniBacend | Done |
 | 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | Done |
-| 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | In review |
-| 5 | Customer Expo app: search, seat map, booking, payment, QR tickets | PayaniCustomerApp | Planned |
-| 6 | Driver Expo app: trips, passenger list, QR scan, background GPS; Tracking Service | PayaniDriverApp, PayaniBacend | Planned |
+| 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | Done |
+| 5 | Customer Expo app for bus and shared van: search, seat map, booking, payment, QR tickets, cancel, reviews | PayaniCustomerApp, PayaniBacend | In review |
+| 6 | Driver Expo app: trips, passenger list, QR scan, background GPS; Tracking Service; private van hire and airport transfer booking (request, owner quote, accept) in the customer app | PayaniDriverApp, PayaniCustomerApp, PayaniBacend | Planned |
 | 7 | Notification Service (SMS, push, email) and the Angular SSR customer website | PayaniBacend, PayaniWebAdmin | Planned |
 | 8 | Reporting, payouts, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+
+## What Phase 5 delivers
+
+- **Customer app** (PayaniCustomerApp: pnpm + Turborepo, Expo SDK 57, runs in Expo Go)
+  - Phone OTP sign-in, profile, saved passengers, language (ta / en / si) saved on the phone and in the account
+  - Search buses and shared vans by town and date, filters (A/C, time of day, vehicle type) and sorting (departure, price, duration), next and previous day
+  - Live seat map for buses, a seat count for shared vans, a 10-minute hold with a countdown
+  - Checkout: one passenger per seat (ladies-only seats checked), pickup and drop points, booking for someone else, promo code, PayHere or cash when the admin allows it
+  - PayHere inside the app, then a confirmed booking with a QR e-ticket per passenger
+  - My trips (upcoming, past), cancel with the refund shown first, rate and review after the trip
+  - `packages/api` generated from the services' OpenAPI documents; `packages/ui`; `packages/i18n` with a check for missing strings
+  - Tests on the booking flow screens and a live test of the whole flow against the backend
+- **Backend additions**
+  - `POST /api/booking/bookings/{id}/review`: one rating (1-5) and comment per booking, once the trip has ended; the booking shows the review and whether it can still be rated
+  - `GET /api/booking/payment-options` (public): which payment methods are on and the cash limit, so the app shows only what can be used
+  - AppHost switch `Payani:GatewayOnLan=true` so a phone on the same Wi-Fi can reach the gateway
+- Private van hire and airport transfer booking moved to Phase 6 (decided 2026-12-09)
 
 ## What Phase 4 delivers
 

@@ -289,6 +289,51 @@ public sealed class BookingFlowTests(BookingApiFactory factory)
         (await factory.Anonymous().PostAsJsonAsync("/api/booking/holds", new CreateHoldRequest(Guid.NewGuid(), null, null, ["1"], null), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    [Fact]
+    public async Task A_trip_can_be_rated_once_after_travelling()
+    {
+        var trip = factory.Trips.AddTrip();
+        var userId = Guid.NewGuid();
+        using var customer = factory.Customer(userId);
+        var booking = await CreateAsync(customer, await HoldAsync(customer, trip, "9"), PaymentMethod.PayHere);
+        await factory.PublishAsync(new PaymentSucceeded(Guid.NewGuid(), booking.Id, booking.TotalAmount, "LKR", "payhere", "320077777"));
+        await factory.WaitUntilAsync(db => db.Bookings.AnyAsync(item => item.Id == booking.Id && item.Status == BookingStatus.Confirmed, Ct));
+
+        var early = await customer.PostAsJsonAsync($"/api/booking/bookings/{booking.Id}/review", new ReviewRequest(5, "Great"), Ct);
+        early.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await customer.GetFromJsonAsync<BookingResponse>($"/api/booking/bookings/{booking.Id}", Ct))!.CanReview.ShouldBeFalse();
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var afterArrival = new ReviewService(
+                services.GetRequiredService<IBookingDbContext>(),
+                new FixedTimeProvider(new DateTimeOffset(trip.ArrivalUtc.AddHours(1), TimeSpan.Zero)),
+                services.GetRequiredService<FluentValidation.IValidator<ReviewRequest>>());
+
+            (await afterArrival.AddAsync(booking.Id, Guid.NewGuid(), new ReviewRequest(5, null), Ct)).Error.ShouldBe(BookingErrors.BookingNotFound);
+            (await afterArrival.AddAsync(booking.Id, userId, new ReviewRequest(0, null), Ct)).IsFailure.ShouldBeTrue();
+            var added = await afterArrival.AddAsync(booking.Id, userId, new ReviewRequest(4, "  Clean bus, on time  "), Ct);
+            added.Value.Rating.ShouldBe(4);
+            added.Value.Comment.ShouldBe("Clean bus, on time");
+            (await afterArrival.AddAsync(booking.Id, userId, new ReviewRequest(1, null), Ct)).Error.ShouldBe(BookingErrors.AlreadyReviewed);
+        }
+
+        var reviewed = await customer.GetFromJsonAsync<BookingResponse>($"/api/booking/bookings/{booking.Id}", Ct);
+        reviewed!.Review!.Rating.ShouldBe(4);
+        reviewed.CanReview.ShouldBeFalse();
+        (await customer.PostAsJsonAsync($"/api/booking/bookings/{booking.Id}/review", new ReviewRequest(5, null), Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Anyone_can_see_which_payment_methods_are_on()
+    {
+        var options = await factory.Anonymous().GetFromJsonAsync<PaymentOptionsResponse>("/api/booking/payment-options", Ct);
+
+        options!.Currency.ShouldBe("LKR");
+        options.CashLimitPerBooking.ShouldBeGreaterThanOrEqualTo(0m);
+    }
+
     private static async Task<HoldResponse> HoldAsync(HttpClient client, TripSegmentQuote trip, params string[] seats)
     {
         var response = await client.PostAsJsonAsync("/api/booking/holds", new CreateHoldRequest(trip.TripId, null, null, seats, null), Ct);

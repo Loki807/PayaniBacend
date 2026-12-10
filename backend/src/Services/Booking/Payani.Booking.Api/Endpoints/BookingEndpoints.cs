@@ -20,6 +20,13 @@ public static class BookingEndpoints
             .Produces<SeatMapResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        app.MapGet("/api/booking/payment-options", async (PaymentOptionsQuery query, CancellationToken cancellationToken) =>
+                Results.Ok(await query.GetAsync(cancellationToken)))
+            .AllowAnonymous()
+            .WithTags("Bookings")
+            .WithSummary("Payment methods the customer may pick now (card through PayHere, cash to the driver) and the cash limit")
+            .Produces<PaymentOptionsResponse>();
+
         var holds = app.MapGroup("/api/booking/holds").WithTags("Seats").RequireAuthorization(PayaniPolicies.Authenticated);
         holds.MapPost(string.Empty, async (CreateHoldRequest request, string? lang, HttpContext http, ICurrentUser user, SeatHoldService service, CancellationToken cancellationToken) =>
                 (await service.HoldAsync(user.UserId!.Value, request, RequestLanguage.Resolve(http, user, lang), cancellationToken)).ToHttpResult())
@@ -63,6 +70,14 @@ public static class BookingEndpoints
             .Produces<BookingResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        bookings.MapPost("/{bookingId:guid}/review", async (Guid bookingId, ReviewRequest request, ICurrentUser user, ReviewService reviews, CancellationToken cancellationToken) =>
+                (await reviews.AddAsync(bookingId, user.UserId!.Value, request, cancellationToken)).ToHttpResult())
+            .WithSummary("Rate the trip (1-5 stars and a comment), once, after travelling")
+            .Produces<ReviewResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         return app;

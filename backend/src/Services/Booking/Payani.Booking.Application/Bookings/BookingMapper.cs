@@ -6,7 +6,7 @@ namespace Payani.Booking.Application.Bookings;
 
 internal static class BookingMapper
 {
-    public static BookingResponse ToResponse(BookingEntity booking, IReadOnlyCollection<Ticket> tickets)
+    public static BookingResponse ToResponse(BookingEntity booking, IReadOnlyCollection<Ticket> tickets, Review? review, DateTime now)
     {
         var byPassenger = tickets.ToDictionary(ticket => ticket.PassengerId);
         return new BookingResponse(
@@ -53,7 +53,9 @@ internal static class BookingMapper
                     passenger.SeatNumber,
                     passenger.Status,
                     byPassenger.TryGetValue(passenger.Id, out var ticket) ? new TicketResponse(ticket.Code, ticket.QrPayload, ticket.IsVoid, ticket.ScannedAt) : null))
-                .ToList());
+                .ToList(),
+            review is null ? null : ReviewService.ToResponse(review),
+            ReviewService.CanReview(booking, review is not null, now));
     }
 
     public static BookingListItem ToListItem(BookingEntity booking) =>

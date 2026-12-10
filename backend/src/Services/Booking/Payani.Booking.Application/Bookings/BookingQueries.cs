@@ -47,6 +47,7 @@ public sealed class BookingQueries(IBookingDbContext db, TimeProvider time)
         }
 
         var tickets = await db.Tickets.AsNoTracking().Where(ticket => ticket.BookingId == booking.Id).ToListAsync(cancellationToken);
-        return BookingMapper.ToResponse(booking, tickets);
+        var review = await db.Reviews.AsNoTracking().FirstOrDefaultAsync(item => item.BookingId == booking.Id, cancellationToken);
+        return BookingMapper.ToResponse(booking, tickets, review, time.GetUtcNow().UtcDateTime);
     }
 }

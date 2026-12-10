@@ -62,11 +62,23 @@ services.Add("booking", "../Services/Booking/Payani.Booking.Api/Payani.Booking.A
 services.Add("payment", "../Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj", "paymentdb");
 
 // ---- API gateway (the only entry point for the apps) ----
-builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")
+var gateway = builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")
     .WithExternalHttpEndpoints()
     .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .WithReference(seq)
     .WithServiceReferences(services)
     .WithHttpHealthCheck("/health/ready");
+
+// Phones running the Expo apps reach the gateway over Wi-Fi at http://<this computer's LAN IP>:5100.
+// Off by default because it opens port 5100 to the local network: run with Payani__GatewayOnLan=true.
+if (string.Equals(builder.Configuration["Payani:GatewayOnLan"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    gateway.WithEndpoint("http", endpoint =>
+    {
+        endpoint.IsProxied = false;
+        endpoint.TargetPort = endpoint.Port;
+        endpoint.TargetHost = "0.0.0.0";
+    });
+}
 
 await builder.Build().RunAsync();

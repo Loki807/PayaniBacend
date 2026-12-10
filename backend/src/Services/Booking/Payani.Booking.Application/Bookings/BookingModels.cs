@@ -58,7 +58,9 @@ public sealed record BookingResponse(
     string? CancellationReason,
     decimal RefundAmount,
     IReadOnlyList<RefundRuleResponse> RefundRules,
-    IReadOnlyList<PassengerResponse> Passengers);
+    IReadOnlyList<PassengerResponse> Passengers,
+    ReviewResponse? Review,
+    bool CanReview);
 
 public sealed record PassengerResponse(Guid Id, string FullName, string PhoneNumber, PassengerGender Gender, string? SeatNumber, PassengerStatus Status, TicketResponse? Ticket);
 
