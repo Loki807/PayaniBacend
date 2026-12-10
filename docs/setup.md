@@ -1,5 +1,7 @@
 # Setup and run guide
 
+This guide is for development. To run Payani on a server, see [deployment.md](deployment.md).
+
 ## 1. Install
 
 | Tool | Version | Check |
@@ -281,9 +283,9 @@ admin panel's Bookings and Payments pages to follow the booking. Refunds are sen
 
 | Admin role | In the admin panel |
 |---|---|
-| SuperAdmin | everything, including admin roles and the audit log |
-| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users, cancelling bookings |
-| Finance | price rules, booking fees, refund policies, payment settings, commission, refund retries, cash collected |
+| SuperAdmin | everything, including admin roles, the audit log and report recalculation |
+| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users, cancelling bookings, promo codes, push and SMS campaigns |
+| Finance | price rules, booking fees, refund policies, payment settings, commission, refund retries, cash collected, sales reports and CSV, weekly owner payouts |
 | Support | reads approvals, network, trips and users |
 
 | UI | URL | Login |

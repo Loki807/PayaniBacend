@@ -11,8 +11,37 @@ pull request with run instructions → review and OK from the product owner → 
 | 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | Done |
 | 5 | Customer Expo app for bus and shared van: search, seat map, booking, payment, QR tickets, cancel, reviews | PayaniCustomerApp, PayaniBacend | Done |
 | 6 | Driver Expo app (`apps/driver` in the PayaniCustomerApp monorepo): trips, passenger list, QR scan, no-show, start and end trip, background GPS, hire quotes; Tracking Service and live tracking in the customer app; private van hire and airport transfer booking (request, owner quote, accept) | PayaniCustomerApp, PayaniBacend | Done |
-| 7 | Notification Service (SMS via Text.lk, push via Expo, email via SMTP), push in both apps, the Angular SSR customer website and the admin Notifications page | PayaniBacend, PayaniWebAdmin, PayaniCustomerApp | In review |
-| 8 | Reporting, payouts, push and SMS campaigns from the admin panel, owner sign-up with documents in the owner app, schedule editing and earnings, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+| 7 | Notification Service (SMS via Text.lk, push via Expo, email via SMTP), push in both apps, the Angular SSR customer website and the admin Notifications page | PayaniBacend, PayaniWebAdmin, PayaniCustomerApp | Done |
+| 8 | Reporting Service and sales dashboard, weekly owner payouts, promo codes, push and SMS campaigns from the admin panel; owner sign-up with documents, fleet, schedule editing and earnings in the driver app; more tests; Dockerfiles and a deployment guide for one VPS with Docker Compose and automatic HTTPS | all | In review |
+
+## What Phase 8 delivers
+
+- **Reporting Service** (`/api/reporting`, port 5108, ReportDb)
+  - Builds daily sales facts from booking, payment and refund events (idempotent per event); a nightly rebuild at
+    02:15 Sri Lanka time, and a Recalculate button for the Super Admin
+  - Sales overview for any date range: bookings, seats, gross sales, refunds, net sales, Payani commission, cash
+    collected, compared with the previous period; per day, per trip type, top routes and top operators; CSV export
+- **Weekly owner payouts** (Payment Service)
+  - The week runs Monday to Sunday, Sri Lanka time. Finance generates the payouts for a finished week: each owner's
+    unpaid ledger entries (fares minus commission, refunds and cash the owner already collected) go into one payout
+  - Approve, mark paid with the bank reference (the owner gets an SMS), mark failed, or cancel (the entries go back
+    to the open balance); bank sheet CSV for the week
+  - Owners see their share, open balance and payouts in the driver app
+- **Promo codes** (Booking Service and admin): create, edit, switch on and off, limits per code and per customer,
+  route and trip-type limits, redemptions list
+- **Campaigns** (Notification Service and admin): push or SMS in Tamil, English and Sinhala to all customers,
+  customers of a route, all owners or all drivers; audience count before sending; send now or schedule; length limits per
+  SMS part and push field; delivery counts
+- **Admin panel**: the dashboard shows the sales overview; new Payouts, Promo codes and Campaigns pages
+- **Driver app (owners)**: anyone can sign in and apply as an owner (person or company, NIC, bank account); upload
+  documents with the camera or a file; add vehicles and drivers with their documents; a progress screen until
+  approval; schedules (create, edit days, times, prices, deactivate, change one upcoming trip's price); earnings
+  for this week, last week or this month, and payout details
+- **Deployment**: `infra/deploy/` with a production compose file, Caddy with automatic HTTPS, per-service SQL
+  logins, nightly database and document backups, restore, and a one-time production preparation script;
+  website and admin Dockerfiles in PayaniWebAdmin; [deployment.md](deployment.md) walks through it
+- **Tests**: integration tests for reporting, payouts, promo codes and campaigns; admin page tests; driver app
+  owner screens and helpers
 
 ## What Phase 7 delivers
 

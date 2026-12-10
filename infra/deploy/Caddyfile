@@ -1,0 +1,43 @@
+# Payani HTTPS front door. Caddy gets and renews Let's Encrypt certificates on its own once the three DNS
+# names point at this server and ports 80 and 443 are open. Domains come from infra/deploy/.env.
+{
+	email {$ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# Customer website (Angular SSR)
+{$SITE_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	reverse_proxy web:4000
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+# API gateway: REST, PayHere notifications and the live-tracking WebSocket (SignalR)
+{$API_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	# Uploaded documents are at most 10 MB; leave room for the multipart envelope.
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy gateway:8080
+}
+
+# Admin panel (static files)
+{$ADMIN_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	reverse_proxy admin:80
+}
