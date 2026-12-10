@@ -9,10 +9,28 @@ pull request with run instructions → review and OK from the product owner → 
 | 2 | Identity Service (phone OTP, JWT + rotating refresh tokens, roles) and the database design for every service: ER diagrams, EF entities, migrations, SSMS scripts, seed data | PayaniBacend | Done |
 | 3 | Fleet + Trip Services; admin panel (approvals, routes, stops, trips) | PayaniBacend, PayaniWebAdmin | Done |
 | 4 | Booking + Payment Services: saga, Redis seat holds, PayHere sandbox, refunds; admin bookings and payments pages | PayaniBacend, PayaniWebAdmin | Done |
-| 5 | Customer Expo app for bus and shared van: search, seat map, booking, payment, QR tickets, cancel, reviews | PayaniCustomerApp, PayaniBacend | In review |
-| 6 | Driver Expo app: trips, passenger list, QR scan, background GPS; Tracking Service; private van hire and airport transfer booking (request, owner quote, accept) in the customer app | PayaniDriverApp, PayaniCustomerApp, PayaniBacend | Planned |
+| 5 | Customer Expo app for bus and shared van: search, seat map, booking, payment, QR tickets, cancel, reviews | PayaniCustomerApp, PayaniBacend | Done |
+| 6 | Driver Expo app (`apps/driver` in the PayaniCustomerApp monorepo): trips, passenger list, QR scan, no-show, start and end trip, background GPS, hire quotes; Tracking Service and live tracking in the customer app; private van hire and airport transfer booking (request, owner quote, accept) | PayaniCustomerApp, PayaniBacend | In review |
 | 7 | Notification Service (SMS, push, email) and the Angular SSR customer website | PayaniBacend, PayaniWebAdmin | Planned |
-| 8 | Reporting, payouts, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+| 8 | Reporting, payouts, owner sign-up with documents in the owner app, schedule editing and earnings, promo codes, more tests, Dockerfiles, deployment guide (VPS or Azure Container Apps) | all | Planned |
+
+## What Phase 6 delivers
+
+- **Trip Service**: driver and owner trip day (`/api/trip/fleet/trips`): today's trips (Sri Lanka date) and any trip still running; owners see all their trips, drivers their own and unassigned ones; start (from 2 hours before departure to 6 hours after arrival, assigns the driver) and end a trip, which publish `TripStarted` and `TripCompleted`; `GET /api/trip/cancellation-policy?tripType=`
+- **Booking Service**
+  - Passenger list per trip (`/api/booking/fleet/trips/{id}/passengers`), QR ticket scan (`payani:ticket:<code>` or the bare code), board, no-show (a no-show passenger can still board), cash collected
+  - Private van hire and airport transfers: customers send a request (`/api/booking/hire-requests`); a fixed airport transfer rate becomes an instant quote; approved owners see open requests and send quotes with one of their vehicles, or withdraw them; the customer accepts a quote and pays (PayHere within 30 minutes, or cash under the cash limit); requests without an accepted quote expire one hour before pickup (job every 5 minutes)
+  - Hire jobs for owners and drivers (`/api/booking/fleet/hire-jobs`) with start and end, which drive live tracking like a scheduled trip
+  - Trip started / completed: the trip inventory moves to Departed then Completed and confirmed bookings are completed (so they can be reviewed)
+- **Tracking Service** (`/api/tracking`, port 5106, hub `/hubs/tracking`)
+  - The driver app posts GPS fixes in batches of up to 200 (`POST /api/tracking/trips/{id}/positions`) while the trip runs; the last position is kept per trip, the history for 30 days (purge job 03:30 Sri Lanka time)
+  - SignalR hub with a Redis backplane: `Watch(tripId)` / `Unwatch(tripId)`, pushes `Position` and `Status`; only admins, the trip's owner or driver, and customers booked on the trip may watch
+  - `GET /api/tracking/trips/{id}` (last position and status), `GET /api/tracking/admin/running`
+- **Tests**: 3 Trip fleet tests, 8 fleet and hire tests in Booking, 4 Tracking tests (positions, hub access, live push)
+- **Driver app** (`apps/driver` in PayaniCustomerApp): owner and driver sign-in, the day's trips and hire jobs, start and end, passenger list with board, no-show and cash received, QR ticket scan with the camera, GPS shared in the background during a trip (development build; while open in Expo Go), owners' hire requests and quotes
+- **Customer app**: private van and airport transfer requests (fixed airport prices book at once), quotes that refresh while waiting, accept and pay with PayHere or cash; live map of the vehicle (react-native-maps + SignalR) from an hour before departure
+- **Shared mobile packages**: `packages/core` (session, storage, errors, formatting) used by both apps; the API client gains Tracking and `watchTrip` for the hub
+- Owner sign-up with documents in the app, schedule editing and earnings moved to Phase 8 with payouts (decided 2026-12-10)
 
 ## What Phase 5 delivers
 

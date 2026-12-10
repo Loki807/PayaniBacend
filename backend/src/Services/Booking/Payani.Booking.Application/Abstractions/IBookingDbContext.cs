@@ -26,6 +26,8 @@ public interface IBookingDbContext
 
     DbSet<Review> Reviews { get; }
 
+    DbSet<HireRequest> HireRequests { get; }
+
     DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

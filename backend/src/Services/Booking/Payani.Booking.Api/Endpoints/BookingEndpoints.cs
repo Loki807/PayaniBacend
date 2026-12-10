@@ -27,6 +27,14 @@ public static class BookingEndpoints
             .WithSummary("Payment methods the customer may pick now (card through PayHere, cash to the driver) and the cash limit")
             .Produces<PaymentOptionsResponse>();
 
+        app.MapGet("/api/booking/trips/{tripId:guid}/travelling", async (Guid tripId, ICurrentUser user, BookingQueries queries, CancellationToken cancellationToken) =>
+                await queries.IsTravellingAsync(user.UserId!.Value, tripId, cancellationToken) ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization(PayaniPolicies.Authenticated)
+            .WithTags("Bookings")
+            .WithSummary("204 when I have a confirmed or completed booking on this trip (Tracking Service asks before showing the live map)")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
+
         var holds = app.MapGroup("/api/booking/holds").WithTags("Seats").RequireAuthorization(PayaniPolicies.Authenticated);
         holds.MapPost(string.Empty, async (CreateHoldRequest request, string? lang, HttpContext http, ICurrentUser user, SeatHoldService service, CancellationToken cancellationToken) =>
                 (await service.HoldAsync(user.UserId!.Value, request, RequestLanguage.Resolve(http, user, lang), cancellationToken)).ToHttpResult())

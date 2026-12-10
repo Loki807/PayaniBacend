@@ -39,6 +39,8 @@ public static class DependencyInjection
         {
             bus.AddConsumer<TripCreatedConsumer>();
             bus.AddConsumer<TripCancelledConsumer>();
+            bus.AddConsumer<TripStartedConsumer>();
+            bus.AddConsumer<TripCompletedConsumer>();
             bus.AddConsumer<PaymentSucceededConsumer>();
             bus.AddConsumer<PaymentFailedConsumer>();
             bus.AddConsumer<PaymentSettingsChangedConsumer>();
@@ -48,6 +50,7 @@ public static class DependencyInjection
         builder.AddPayaniRedis();
         builder.Services.AddSingleton<ISeatHoldStore, RedisSeatHoldStore>();
 
+        builder.Services.AddHttpContextAccessor();
         builder.Services.AddOptions<TripApiOptions>().Bind(builder.Configuration.GetSection(TripApiOptions.SectionName));
         builder.Services.AddHttpClient<ITripCatalog, TripCatalogClient>((services, http) =>
         {

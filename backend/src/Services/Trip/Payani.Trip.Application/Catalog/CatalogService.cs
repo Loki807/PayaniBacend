@@ -250,6 +250,13 @@ public sealed class CatalogService(ITripDbContext db, TimeProvider time)
             .ToList();
     }
 
+    /// <summary>The refund rules that apply to a trip type, for example to a private hire booked from a quote.</summary>
+    public async Task<Result<CancellationPolicyResponse>> PolicyForAsync(TripType tripType, CancellationToken cancellationToken)
+    {
+        var policy = await DefaultPolicyAsync(tripType, cancellationToken);
+        return policy is null ? TripErrors.PolicyNotFound : ToResponse(policy);
+    }
+
     // ---------------- helpers shared with the owner and admin services ----------------
 
     internal async Task<CancellationPolicy?> DefaultPolicyAsync(TripType tripType, CancellationToken cancellationToken)

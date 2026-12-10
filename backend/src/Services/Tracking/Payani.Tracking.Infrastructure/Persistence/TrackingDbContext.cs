@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Payani.BuildingBlocks.Infrastructure.Persistence;
+using Payani.Tracking.Application;
 using Payani.Tracking.Domain;
 
 namespace Payani.Tracking.Infrastructure.Persistence;
 
 /// <summary>TrackingDb: live trip status and the GPS history of each trip.</summary>
-public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> options) : PayaniDbContext(options)
+public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> options) : PayaniDbContext(options), ITrackingDbContext
 {
     public const string SchemaName = "tracking";
 

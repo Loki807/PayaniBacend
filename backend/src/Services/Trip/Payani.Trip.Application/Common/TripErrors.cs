@@ -13,6 +13,10 @@ public static class TripErrors
     public static readonly Error LayoutNameTaken = Error.Conflict("layout.name_taken", "A seat layout with this name already exists.");
     public static readonly Error ScheduleNotFound = Error.NotFound("schedule.not_found", "Schedule was not found.");
     public static readonly Error TripNotFound = Error.NotFound("trip.not_found", "Trip was not found.");
+    public static readonly Error TripCannotStart = Error.BusinessRule("trip.cannot_start", "Only a scheduled trip can be started.");
+    public static readonly Error TripTooEarly = Error.BusinessRule("trip.too_early", "A trip can be started from 2 hours before departure.");
+    public static readonly Error TripTooLate = Error.BusinessRule("trip.too_late", "This trip's time has passed; ask Payani support to close it.");
+    public static readonly Error TripNotRunning = Error.BusinessRule("trip.not_running", "Only a running trip can be ended.");
     public static readonly Error PricingRuleNotFound = Error.NotFound("pricing.not_found", "Pricing rule was not found.");
     public static readonly Error BookingFeeExists = Error.Conflict("booking_fee.exists", "A booking fee for this trip type already starts on that date.");
     public static readonly Error PolicyNotFound = Error.NotFound("policy.not_found", "Cancellation policy was not found.");

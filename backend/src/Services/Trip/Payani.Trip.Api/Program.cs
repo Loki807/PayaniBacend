@@ -27,6 +27,7 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapCatalogEndpoints();
 app.MapOwnerTripEndpoints();
+app.MapFleetTripEndpoints();
 app.MapTripAdminEndpoints();
 
 await app.MigrateDatabaseAsync<TripDbContext>();

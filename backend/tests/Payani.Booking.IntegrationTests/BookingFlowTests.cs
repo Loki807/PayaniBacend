@@ -20,6 +20,8 @@ using Payani.BuildingBlocks.Contracts.Trips;
 
 namespace Payani.Booking.IntegrationTests;
 
+/// <summary>Runs one test at a time with the other booking test classes: they share the payment settings row.</summary>
+[Collection(BookingCollection.Name)]
 public sealed class BookingFlowTests(BookingApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

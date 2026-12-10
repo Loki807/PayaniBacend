@@ -3,10 +3,12 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using MassTransit;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Payani.Booking.Application.Abstractions;
+using Payani.Booking.Domain;
 using Payani.Booking.Infrastructure.Persistence;
 using Payani.BuildingBlocks.Application.Results;
 using Payani.BuildingBlocks.Contracts.Common;
@@ -68,12 +70,20 @@ public sealed class BookingApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Jwt:SigningKey", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
         builder.UseSetting("Jobs:Enabled", "false");
-        builder.ConfigureTestServices(services => services.AddSingleton<ITripCatalog>(Trips));
+        builder.ConfigureTestServices(services => services.AddSingleton<ITripCatalog>(provider =>
+        {
+            Trips.UseHttpContext(provider.GetRequiredService<IHttpContextAccessor>());
+            return Trips;
+        }));
     }
 
     public HttpClient Anonymous() => CreateClient();
 
     public HttpClient Customer(Guid? userId = null) => ClientFor(new TokenSubject(userId ?? Guid.NewGuid(), RandomPhone(), [PayaniRoles.Customer]));
+
+    public HttpClient Owner(Guid ownerId) => ClientFor(new TokenSubject(Guid.NewGuid(), RandomPhone(), [PayaniRoles.Owner], "Demo Owner", ownerId));
+
+    public HttpClient Driver(Guid ownerId, Guid? driverId = null) => ClientFor(new TokenSubject(Guid.NewGuid(), RandomPhone(), [PayaniRoles.Driver], "Demo Driver", ownerId, driverId ?? Guid.NewGuid()));
 
     public HttpClient Operations() => ClientFor(new TokenSubject(Guid.NewGuid(), RandomPhone(), [PayaniRoles.Operations]));
 
@@ -110,19 +120,58 @@ public sealed class BookingApiFactory : WebApplicationFactory<Program>, IAsyncLi
     public static string RandomPhone() => "+9477" + RandomNumberGenerator.GetInt32(1_000_000, 9_999_999).ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// <summary>Trip Service's quote, served from memory. Each test adds its own trip so tests never share seats.</summary>
+/// <summary>
+/// Trip Service, served from memory. Each test adds its own trip so tests never share seats; airport transfer rates
+/// and owner fleets are added the same way.
+/// </summary>
 public sealed class FakeTripCatalog : ITripCatalog
 {
     private readonly ConcurrentDictionary<Guid, TripSegmentQuote> _trips = new();
+    private readonly ConcurrentDictionary<Guid, TransferRateInfo> _rates = new();
+    private readonly ConcurrentDictionary<Guid, OwnerFleetInfo> _fleets = new();
+    private IHttpContextAccessor? _http;
+
+    public static readonly RefundRule[] HireRules = [new(24, 80m), new(0, 0m)];
+
+    internal void UseHttpContext(IHttpContextAccessor http) => _http = http;
+
+    public TransferRateInfo AddTransferRate(Guid airportStopId, decimal price = 9500m, int maxPassengers = 6)
+    {
+        var rate = new TransferRateInfo(Guid.NewGuid(), Guid.NewGuid(), "Palaly Cabs", airportStopId, "Jaffna town", VehicleType.Van, maxPassengers, true, price);
+        _rates[rate.Id] = rate;
+        return rate;
+    }
+
+    public OwnerFleetInfo AddFleet(Guid ownerId, int seats = 14, bool active = true)
+    {
+        var fleet = new OwnerFleetInfo(ownerId, "North Star Travels", active, [new OwnerVehicleInfo(Guid.NewGuid(), "NP PH-" + RandomNumberGenerator.GetInt32(1000, 9999), VehicleType.Van, seats, true, true)]);
+        _fleets[ownerId] = fleet;
+        return fleet;
+    }
+
+    public Task<Result<IReadOnlyList<TransferRateInfo>>> TransferRatesAsync(Guid airportStopId, int passengers, string languageCode, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<IReadOnlyList<TransferRateInfo>>(_rates.Values.Where(rate => rate.AirportStopId == airportStopId && rate.MaxPassengers >= passengers).ToList()));
+
+    public Task<Result<IReadOnlyList<RefundRule>>> RefundRulesAsync(TripType tripType, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<IReadOnlyList<RefundRule>>(HireRules));
+
+    /// <summary>Like Trip Service, answers for the owner in the caller's token.</summary>
+    public Task<Result<OwnerFleetInfo>> OwnerFleetAsync(CancellationToken cancellationToken)
+    {
+        var claim = _http?.HttpContext?.User.FindFirst(PayaniClaimTypes.OwnerId)?.Value;
+        return Task.FromResult(Guid.TryParse(claim, out var ownerId) && _fleets.TryGetValue(ownerId, out var fleet)
+            ? Result.Success(fleet)
+            : Result.Failure<OwnerFleetInfo>(Error.Forbidden("operator.not_approved", "Not an owner.")));
+    }
 
     public static readonly QuoteRefundRule[] DefaultRules = [new(24, 90m), new(6, 50m), new(0, 0m)];
 
-    public TripSegmentQuote AddTrip(int seats = 12, decimal fare = 3200m, DateTime? departureUtc = null, bool bookable = true, IReadOnlyList<string>? ladiesOnly = null)
+    public TripSegmentQuote AddTrip(int seats = 12, decimal fare = 3200m, DateTime? departureUtc = null, bool bookable = true, IReadOnlyList<string>? ladiesOnly = null, Guid? ownerId = null)
     {
         var departure = departureUtc ?? DateTime.UtcNow.AddDays(3);
         var pickup = new QuotePoint(Guid.NewGuid(), "Pettah bus stand", "Near the clock tower");
         var quote = new TripSegmentQuote(
-            Guid.NewGuid(), Guid.NewGuid(), "Colombo to Jaffna (A9)", Guid.NewGuid(), "Yarl Express", TripType.Bus, VehicleType.Bus, bookable,
+            Guid.NewGuid(), Guid.NewGuid(), "Colombo to Jaffna (A9)", ownerId ?? Guid.NewGuid(), "Yarl Express", TripType.Bus, VehicleType.Bus, bookable,
             new QuoteStop(Guid.NewGuid(), "CMB", "Colombo", [pickup]),
             new QuoteStop(Guid.NewGuid(), "JAF", "Jaffna", [new QuotePoint(Guid.NewGuid(), "Jaffna bus stand", null)]),
             departure, departure, departure.AddHours(8), fare, 50m, "LKR", seats,

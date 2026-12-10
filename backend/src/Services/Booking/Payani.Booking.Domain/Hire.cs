@@ -108,7 +108,11 @@ public sealed class HireRequest : AggregateRoot
 
     public IReadOnlyCollection<HireQuote> Quotes => _quotes.AsReadOnly();
 
-    public HireQuote AddQuote(Guid ownerId, Guid vehicleId, decimal price, string? message, DateTime validUntilUtc, bool isFixedPrice)
+    /// <summary>
+    /// Adds an owner's price. <paramref name="vehicleId"/> is null for a fixed airport price, where the owner sends
+    /// whichever suitable vehicle is free on the day.
+    /// </summary>
+    public HireQuote AddQuote(Guid ownerId, string operatorName, Guid? vehicleId, string? vehicleDescription, decimal price, string? message, DateTime validUntilUtc, bool isFixedPrice)
     {
         if (Status is not (HireRequestStatus.Open or HireRequestStatus.Quoted))
         {
@@ -120,7 +124,7 @@ public sealed class HireRequest : AggregateRoot
             throw new DomainException("hire.already_quoted", "You already sent a quote. Withdraw it to send a new one.");
         }
 
-        var quote = new HireQuote(Id, ownerId, vehicleId, price, message, validUntilUtc, isFixedPrice);
+        var quote = new HireQuote(Id, ownerId, operatorName, vehicleId, vehicleDescription, price, message, validUntilUtc, isFixedPrice);
         _quotes.Add(quote);
         Status = HireRequestStatus.Quoted;
         return quote;
@@ -147,6 +151,27 @@ public sealed class HireRequest : AggregateRoot
     }
 
     public void AttachBooking(Guid bookingId) => BookingId = bookingId;
+
+    /// <summary>The owner takes back their quote; with no quote left the request is open again.</summary>
+    public void WithdrawQuote(Guid quoteId)
+    {
+        var quote = _quotes.SingleOrDefault(candidate => candidate.Id == quoteId)
+            ?? throw new DomainException("hire.quote_not_found", "Quote was not found.");
+        quote.Withdraw();
+        if (Status == HireRequestStatus.Quoted && _quotes.All(candidate => candidate.Status != QuoteStatus.Offered))
+        {
+            Status = HireRequestStatus.Open;
+        }
+    }
+
+    /// <summary>The booking made from the accepted quote was cancelled or never paid: the request is closed.</summary>
+    public void BookingEnded()
+    {
+        if (Status == HireRequestStatus.Accepted)
+        {
+            Status = HireRequestStatus.Cancelled;
+        }
+    }
 
     public void Cancel()
     {
@@ -177,9 +202,10 @@ public sealed class HireQuote : AuditableEntity
     private HireQuote()
     {
         Currency = Money.Lkr;
+        OperatorName = string.Empty;
     }
 
-    internal HireQuote(Guid hireRequestId, Guid ownerId, Guid vehicleId, decimal price, string? message, DateTime validUntil, bool isFixedPrice)
+    internal HireQuote(Guid hireRequestId, Guid ownerId, string operatorName, Guid? vehicleId, string? vehicleDescription, decimal price, string? message, DateTime validUntil, bool isFixedPrice)
         : base(Guid.NewGuid())
     {
         if (price <= 0)
@@ -189,7 +215,9 @@ public sealed class HireQuote : AuditableEntity
 
         HireRequestId = hireRequestId;
         OwnerId = ownerId;
+        OperatorName = operatorName.Trim();
         VehicleId = vehicleId;
+        VehicleDescription = vehicleDescription?.Trim();
         Price = decimal.Round(price, 2);
         Currency = Money.Lkr;
         Message = message;
@@ -202,7 +230,14 @@ public sealed class HireQuote : AuditableEntity
 
     public Guid OwnerId { get; private set; }
 
-    public Guid VehicleId { get; private set; }
+    /// <summary>Business name of the owner, shown to the customer with the quote.</summary>
+    public string OperatorName { get; private set; }
+
+    /// <summary>The vehicle offered; null for a fixed airport price.</summary>
+    public Guid? VehicleId { get; private set; }
+
+    /// <summary>For example "Toyota KDH High Roof, 14 seats, A/C".</summary>
+    public string? VehicleDescription { get; private set; }
 
     public decimal Price { get; private set; }
 
@@ -217,7 +252,7 @@ public sealed class HireQuote : AuditableEntity
 
     public QuoteStatus Status { get; private set; }
 
-    public void Withdraw()
+    internal void Withdraw()
     {
         if (Status == QuoteStatus.Offered)
         {

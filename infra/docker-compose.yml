@@ -116,7 +116,7 @@ services:
       ConnectionStrings__tripdb: &sql-trip "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__bookingdb: &sql-booking "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__paymentdb: &sql-payment "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__trackingdb: &sql-tracking "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
     restart: "no"
@@ -286,6 +286,39 @@ services:
       - "5105:8080"
     restart: unless-stopped
 
+  tracking-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Tracking/Payani.Tracking.Api/Payani.Tracking.Api.csproj
+        ASSEMBLY: Payani.Tracking.Api
+    image: payani/tracking-api:local
+    container_name: payani-tracking-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      booking-api:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      # Asks Booking Service whether a customer is booked on the trip they want to follow; Redis is the SignalR backplane.
+      services__booking-api__http__0: http://booking-api:8080
+      ConnectionStrings__trackingdb: *sql-tracking
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: redis:6379
+    ports:
+      - "5106:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -305,6 +338,8 @@ services:
       booking-api:
         condition: service_started
       payment-api:
+        condition: service_started
+      tracking-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

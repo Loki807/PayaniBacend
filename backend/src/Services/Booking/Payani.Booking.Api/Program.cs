@@ -27,6 +27,8 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapBookingEndpoints();
 app.MapBookingAdminEndpoints();
+app.MapFleetBookingEndpoints();
+app.MapHireEndpoints();
 
 await app.MigrateDatabaseAsync<BookingDbContext>();
 app.UseBookingJobs();

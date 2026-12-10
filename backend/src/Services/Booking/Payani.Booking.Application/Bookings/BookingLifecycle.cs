@@ -74,6 +74,13 @@ public sealed class BookingLifecycle(IBookingDbContext db, IIntegrationEventPubl
     {
         var inventory = await db.TripInventory.FirstOrDefaultAsync(item => item.Id == booking.TripId, cancellationToken);
         inventory?.ReleaseSeats(booking.Passengers.Count);
+        if (booking.HireRequestId is { } hireRequestId)
+        {
+            // A hire's job row and request end with its booking.
+            inventory?.Cancel();
+            var request = await db.HireRequests.FirstOrDefaultAsync(item => item.Id == hireRequestId, cancellationToken);
+            request?.BookingEnded();
+        }
     }
 
     private Task PublishCancelledAsync(BookingEntity booking, IReadOnlyList<string> seatNumbers, string reason, decimal refundAmount, CancellationToken cancellationToken) =>

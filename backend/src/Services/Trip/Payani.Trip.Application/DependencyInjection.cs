@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<TripListing>();
         services.AddScoped<TripCommands>();
         services.AddScoped<OwnerTripService>();
+        services.AddScoped<Fleet.FleetTripService>();
         services.AddScoped<NetworkAdminService>();
         services.AddScoped<OperationsAdminService>();
         services.AddScoped<CommercialAdminService>();

@@ -185,6 +185,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
         Money(builder.Property(quote => quote.Price));
         Currency(builder.Property(quote => quote.Currency));
         builder.Property(quote => quote.Message).HasMaxLength(500);
+        builder.Property(quote => quote.OperatorName).HasMaxLength(100).IsRequired();
+        builder.Property(quote => quote.VehicleDescription).HasMaxLength(100);
         builder.Property(quote => quote.Status).HasConversion<byte>();
         builder.HasIndex(quote => new { quote.OwnerId, quote.Status });
     }
