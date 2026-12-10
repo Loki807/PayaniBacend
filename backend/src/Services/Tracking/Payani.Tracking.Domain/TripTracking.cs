@@ -20,7 +20,7 @@ public sealed class TripTracking : AggregateRoot
     {
     }
 
-    public TripTracking(Guid tripId, Guid ownerId, Guid vehicleId, Guid? driverId, DateTime scheduledDepartureUtc)
+    public TripTracking(Guid tripId, Guid ownerId, Guid? vehicleId, Guid? driverId, DateTime scheduledDepartureUtc)
         : base(Guid.NewGuid())
     {
         TripId = tripId;
@@ -35,7 +35,8 @@ public sealed class TripTracking : AggregateRoot
 
     public Guid OwnerId { get; private set; }
 
-    public Guid VehicleId { get; private set; }
+    /// <summary>Null for a fixed-price airport transfer, where the owner sends any suitable vehicle.</summary>
+    public Guid? VehicleId { get; private set; }
 
     public Guid? DriverId { get; private set; }
 
@@ -57,14 +58,14 @@ public sealed class TripTracking : AggregateRoot
 
     public DateTime? LastPositionAt { get; private set; }
 
-    public void Start(Guid driverId, DateTime utcNow)
+    public void Start(Guid? driverId, DateTime utcNow)
     {
         if (Status != TrackingStatus.NotStarted)
         {
             throw new DomainException("tracking.already_started", "This trip has already started.");
         }
 
-        DriverId = driverId;
+        DriverId = driverId ?? DriverId;
         Status = TrackingStatus.InProgress;
         StartedAt = utcNow;
     }

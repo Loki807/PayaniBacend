@@ -55,11 +55,15 @@ services.Add("fleet", "../Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.cspro
 var trip = services.Add("trip", "../Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj", "tripdb");
 
 // Booking asks Trip Service for the fare, seats and refund rules of the part of the trip being booked.
-services.Add("booking", "../Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj", "bookingdb")
+var booking = services.Add("booking", "../Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj", "bookingdb")
     .WithReference(trip).WaitFor(trip);
 
 // Payment runs the PayHere simulator in Development; set PayHere__* user-secrets on this project for the sandbox.
 services.Add("payment", "../Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj", "paymentdb");
+
+// Tracking asks Booking Service whether a customer is booked on the trip they want to follow live.
+services.Add("tracking", "../Services/Tracking/Payani.Tracking.Api/Payani.Tracking.Api.csproj", "trackingdb")
+    .WithReference(booking).WaitFor(booking);
 
 // ---- API gateway (the only entry point for the apps) ----
 var gateway = builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")

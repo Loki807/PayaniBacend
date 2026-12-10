@@ -213,19 +213,34 @@ public sealed class Booking : AggregateRoot
         return booking;
     }
 
-    /// <summary>Private or airport hire created from an accepted quote: one price for the whole vehicle.</summary>
-    public static Booking CreateForHire(HireRequest request, HireQuote quote, PaymentMethod paymentMethod, BookingContact contact, IReadOnlyList<PassengerSeat> passengers)
+    /// <summary>
+    /// Private or airport hire created from an accepted quote: one price for the whole vehicle. The quote id stands in
+    /// for the trip id, so tickets, the passenger list and live tracking work the same as for a scheduled trip.
+    /// </summary>
+    public static Booking CreateForHire(HireRequest request, HireQuote quote, PaymentMethod paymentMethod, BookingContact contact, IReadOnlyList<PassengerSeat> passengers, DateTime payByUtc, IReadOnlyList<RefundRule> refundRules)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(quote);
-        var booking = CreatePending(quote.Id, quote.OwnerId, request.CustomerUserId, request.TripType, request.PickupAtUtc, paymentMethod, contact, passengers, 0m, 0m, null, null);
+        ArgumentNullException.ThrowIfNull(refundRules);
+        var booking = CreatePending(quote.Id, quote.OwnerId, request.CustomerUserId, request.TripType, request.PickupAtUtc, paymentMethod, contact, passengers, 0m, 0m, null, payByUtc);
         booking.HireRequestId = request.Id;
         booking.PickupAddress = request.PickupAddress;
         booking.FlightNumber = request.FlightNumber;
+        booking.FromStopName = Shorten(request.PickupAddress, 60);
+        booking.ToStopName = Shorten(request.DropAddress, 60);
+        booking.RouteName = Shorten($"{request.PickupAddress} → {request.DropAddress}", 100);
+        booking.OperatorName = Shorten(quote.OperatorName, 100);
+        booking.RefundTerms = FormatTerms(refundRules);
         booking.SeatSubtotal = quote.Price;
         booking.TotalAmount = quote.Price;
         booking._seats.Clear();
         return booking;
+    }
+
+    private static string Shorten(string text, int length)
+    {
+        var trimmed = text.Trim();
+        return trimmed.Length <= length ? trimmed : string.Concat(trimmed.AsSpan(0, length - 1), "…");
     }
 
     public void ApplyDiscount(string promoCode, decimal discount)
@@ -443,9 +458,10 @@ public sealed class BookingPassenger : AuditableEntity
 
     public DateTime? BoardedAt { get; private set; }
 
+    /// <summary>Boards the passenger; one marked as a no-show who turns up late can still board.</summary>
     public void Board(DateTime utcNow)
     {
-        if (Status != PassengerStatus.Booked)
+        if (Status is not (PassengerStatus.Booked or PassengerStatus.NoShow))
         {
             throw new DomainException("passenger.not_booked", $"Passenger is {Status}.");
         }

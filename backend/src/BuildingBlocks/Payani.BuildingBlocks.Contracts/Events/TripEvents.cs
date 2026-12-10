@@ -23,14 +23,23 @@ public sealed record TripCancelled(
     string Reason,
     Guid CancelledByUserId) : IntegrationEvent;
 
-/// <summary>The driver started the trip. Published by Tracking Service.</summary>
+/// <summary>
+/// The driver (or owner) started the trip: Booking Service stops selling seats and Tracking Service starts taking GPS.
+/// Published by Trip Service for scheduled trips and by Booking Service for private and airport hires, whose trip
+/// id is the accepted quote's id. VehicleId is null for a fixed-price airport transfer.
+/// </summary>
 public sealed record TripStarted(
     Guid TripId,
-    Guid DriverId,
+    Guid OwnerId,
+    Guid? VehicleId,
+    Guid? DriverId,
+    TripType TripType,
     DateTime StartedAtUtc) : IntegrationEvent;
 
-/// <summary>The driver ended the trip. Published by Tracking Service; Payment Service books the owner's earnings.</summary>
+/// <summary>The driver (or owner) ended the trip: bookings become Completed and live tracking stops.</summary>
 public sealed record TripCompleted(
     Guid TripId,
-    Guid DriverId,
+    Guid OwnerId,
+    Guid? DriverId,
+    TripType TripType,
     DateTime CompletedAtUtc) : IntegrationEvent;

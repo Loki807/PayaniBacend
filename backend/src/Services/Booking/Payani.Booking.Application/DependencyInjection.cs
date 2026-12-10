@@ -21,6 +21,8 @@ public static class DependencyInjection
         services.AddScoped<PaymentOptionsQuery>();
         services.AddScoped<BookingAdminService>();
         services.AddScoped<BookingSaga>();
+        services.AddScoped<Fleet.FleetBookingService>();
+        services.AddScoped<Hire.HireService>();
         return services;
     }
 }

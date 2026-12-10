@@ -428,11 +428,13 @@ erDiagram
         uniqueidentifier HireRequestId FK
         bit IsFixedPrice
         nvarchar_500 Message "null"
+        nvarchar_100 OperatorName
         uniqueidentifier OwnerId
         decimal_12_2 Price
         tinyint Status
         datetime2 ValidUntil
-        uniqueidentifier VehicleId
+        nvarchar_100 VehicleDescription "null"
+        uniqueidentifier VehicleId "null"
     }
     HireRequests {
         uniqueidentifier Id PK
@@ -710,7 +712,7 @@ erDiagram
         datetime2 StartedAt "null"
         tinyint Status
         uniqueidentifier TripId UK
-        uniqueidentifier VehicleId
+        uniqueidentifier VehicleId "null"
     }
 ```
 

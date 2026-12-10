@@ -50,4 +50,11 @@ public sealed class BookingQueries(IBookingDbContext db, TimeProvider time)
         var review = await db.Reviews.AsNoTracking().FirstOrDefaultAsync(item => item.BookingId == booking.Id, cancellationToken);
         return BookingMapper.ToResponse(booking, tickets, review, time.GetUtcNow().UtcDateTime);
     }
+
+    /// <summary>True when the user has a confirmed or completed booking on the trip (or hire job).</summary>
+    public Task<bool> IsTravellingAsync(Guid userId, Guid tripId, CancellationToken cancellationToken) =>
+        db.Bookings.AsNoTracking().AnyAsync(
+            booking => booking.TripId == tripId && booking.PayerUserId == userId
+                && (booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.Completed),
+            cancellationToken);
 }

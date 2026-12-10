@@ -55,6 +55,13 @@ public static class CatalogEndpoints
             .WithSummary("Fixed-price airport transfers from an airport, cheapest first")
             .Produces<IReadOnlyList<TransferOption>>();
 
+        trip.MapGet("/cancellation-policy", async (TripType tripType, CatalogService service, CancellationToken cancellationToken) =>
+                (await service.PolicyForAsync(tripType, cancellationToken)).ToHttpResult())
+            .WithTags("Trips")
+            .WithSummary("Refund rules for a trip type (Payani's default policy)")
+            .Produces<CancellationPolicyResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return app;
     }
 }

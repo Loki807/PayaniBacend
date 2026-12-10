@@ -266,3 +266,30 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050352_TrackingHireVehicle'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[tracking].[TripTracking]') AND [c].[name] = N'VehicleId');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [tracking].[TripTracking] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [tracking].[TripTracking] ALTER COLUMN [VehicleId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050352_TrackingHireVehicle'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210050352_TrackingHireVehicle', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

@@ -37,6 +37,8 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         {
             endpoint.Handler<TripCreated>(context => Events.Add(context.Message));
             endpoint.Handler<TripCancelled>(context => Events.Add(context.Message));
+            endpoint.Handler<TripStarted>(context => Events.Add(context.Message));
+            endpoint.Handler<TripCompleted>(context => Events.Add(context.Message));
         });
         await handle.Ready;
     }
@@ -78,6 +80,8 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     public HttpClient Support() => ClientFor(Guid.NewGuid(), PayaniRoles.Support);
 
     public HttpClient Owner(Guid ownerId) => ClientFor(new TokenSubject(Guid.NewGuid(), RandomPhone(), [PayaniRoles.Owner], OwnerId: ownerId));
+
+    public HttpClient Driver(Guid ownerId, Guid driverId) => ClientFor(new TokenSubject(Guid.NewGuid(), RandomPhone(), [PayaniRoles.Driver], OwnerId: ownerId, DriverId: driverId));
 
     private readonly SemaphoreSlim _generateLock = new(1, 1);
     private bool _demoTripsGenerated;

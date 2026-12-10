@@ -912,3 +912,46 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050033_HireQuoteOperator'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[booking].[HireQuotes]') AND [c].[name] = N'VehicleId');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [booking].[HireQuotes] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [booking].[HireQuotes] ALTER COLUMN [VehicleId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050033_HireQuoteOperator'
+)
+BEGIN
+    ALTER TABLE [booking].[HireQuotes] ADD [OperatorName] nvarchar(100) NOT NULL DEFAULT N'';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050033_HireQuoteOperator'
+)
+BEGIN
+    ALTER TABLE [booking].[HireQuotes] ADD [VehicleDescription] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210050033_HireQuoteOperator'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210050033_HireQuoteOperator', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

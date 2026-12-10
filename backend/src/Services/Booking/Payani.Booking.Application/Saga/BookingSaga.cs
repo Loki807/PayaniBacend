@@ -157,6 +157,38 @@ public sealed partial class BookingSaga(
         LogTripCancelled(message.TripId, bookings.Count);
     }
 
+    /// <summary>The trip left: no more seats are sold. Hires have no inventory row and need nothing here.</summary>
+    public async Task OnTripStartedAsync(TripStarted message, CancellationToken cancellationToken)
+    {
+        var inventory = await db.TripInventory.FirstOrDefaultAsync(item => item.Id == message.TripId, cancellationToken);
+        if (inventory is { Status: InventoryStatus.Open or InventoryStatus.Closed })
+        {
+            inventory.MarkDeparted();
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>The trip ended: its confirmed bookings become Completed, so customers can rate it.</summary>
+    public async Task OnTripCompletedAsync(TripCompleted message, CancellationToken cancellationToken)
+    {
+        var inventory = await db.TripInventory.FirstOrDefaultAsync(item => item.Id == message.TripId, cancellationToken);
+        if (inventory is not null && inventory.Status != InventoryStatus.Cancelled)
+        {
+            inventory.MarkCompleted();
+        }
+
+        var bookings = await db.Bookings
+            .Where(booking => booking.TripId == message.TripId && booking.Status == BookingStatus.Confirmed)
+            .ToListAsync(cancellationToken);
+        foreach (var booking in bookings)
+        {
+            booking.Complete();
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        LogTripCompleted(message.TripId, bookings.Count);
+    }
+
     public async Task OnPaymentSettingsChangedAsync(PaymentSettingsChanged message, CancellationToken cancellationToken)
     {
         var settings = await db.Settings.FirstOrDefaultAsync(cancellationToken);
@@ -194,4 +226,7 @@ public sealed partial class BookingSaga(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} cancelled: {Count} bookings cancelled")]
     private partial void LogTripCancelled(Guid tripId, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Trip {TripId} completed: {Count} bookings completed")]
+    private partial void LogTripCompleted(Guid tripId, int count);
 }
