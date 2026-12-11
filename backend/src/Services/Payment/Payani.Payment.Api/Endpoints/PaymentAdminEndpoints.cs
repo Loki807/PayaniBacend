@@ -1,6 +1,8 @@
 using Payani.BuildingBlocks.Application.Paging;
 using Payani.BuildingBlocks.Contracts.Security;
 using Payani.Payment.Application.Admin;
+using Microsoft.AspNetCore.Mvc;
+using Payani.Payment.Application.Payouts;
 using Payani.Payment.Application.Refunds;
 using Payani.Payment.Domain;
 using Payani.ServiceDefaults.Http;
@@ -83,6 +85,57 @@ public static class PaymentAdminEndpoints
                 Results.Ok(await service.LedgerAsync(ownerId, new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize), cancellationToken)))
             .RequireAuthorization(PayaniPolicies.Finance)
             .Produces<PagedResult<LedgerEntryResponse>>();
+
+        var payouts = admin.MapGroup("/payouts").WithTags("Admin: payouts").RequireAuthorization(PayaniPolicies.Finance);
+        payouts.MapGet(string.Empty, async (PayoutStatus? status, DateOnly? periodStart, Guid? ownerId, int? page, int? pageSize, PayoutService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.ListAsync(new PayoutFilter(status, periodStart, ownerId), new PageRequest(page ?? 1, pageSize ?? PageRequest.DefaultPageSize), cancellationToken)))
+            .WithSummary("Weekly payouts, newest week first")
+            .Produces<PagedResult<PayoutListItem>>();
+        payouts.MapPost("/generate", async (GeneratePayoutsRequest request, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.GenerateAsync(request.WeekStart, cancellationToken)).ToHttpResult())
+            .WithSummary("Make draft payouts for a finished week (Monday to Sunday; default last week). The job does this every Monday at 03:00.")
+            .Produces<PayoutRunResponse>()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        payouts.MapGet("/report", async (DateOnly weekStart, PayoutService service, CancellationToken cancellationToken) =>
+            {
+                var report = await service.SettlementReportAsync(weekStart, cancellationToken);
+                return report.IsSuccess ? Results.File(report.Value.Content, "text/csv", report.Value.FileName) : report.ToHttpResult();
+            })
+            .WithSummary("Weekly settlement report (CSV) with each owner's bank account, for the bank transfer")
+            .Produces<FileContentResult>(StatusCodes.Status200OK, "text/csv")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        payouts.MapGet("/{payoutId:guid}", async (Guid payoutId, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.GetAsync(payoutId, cancellationToken)).ToHttpResult())
+            .WithSummary("A payout with its payee and ledger lines")
+            .Produces<PayoutDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        payouts.MapPost("/{payoutId:guid}/approve", async (Guid payoutId, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.ApproveAsync(payoutId, cancellationToken)).ToHttpResult())
+            .WithSummary("Approve a draft payout (the owner needs a bank account)")
+            .Produces<PayoutDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        payouts.MapPost("/{payoutId:guid}/paid", async (Guid payoutId, MarkPayoutPaidRequest request, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.MarkPaidAsync(payoutId, request, cancellationToken)).ToHttpResult())
+            .WithSummary("Record the bank transfer of an approved payout; the owner gets an SMS")
+            .Produces<PayoutDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        payouts.MapPost("/{payoutId:guid}/failed", async (Guid payoutId, PayoutActionRequest request, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.MarkFailedAsync(payoutId, request, cancellationToken)).ToHttpResult())
+            .WithSummary("The bank returned an approved payout; its lines go back into the next week")
+            .Produces<PayoutDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        payouts.MapPost("/{payoutId:guid}/cancel", async (Guid payoutId, PayoutActionRequest request, PayoutService service, CancellationToken cancellationToken) =>
+                (await service.CancelAsync(payoutId, request, cancellationToken)).ToHttpResult())
+            .WithSummary("Cancel a draft or approved payout; its lines go back into the next week")
+            .Produces<PayoutDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         return app;
     }

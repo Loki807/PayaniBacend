@@ -96,6 +96,13 @@ public sealed class BookingFlowTests(BookingApiFactory factory)
         var confirmed = await factory.Events.WaitForAsync<BookingConfirmed>(message => message.BookingId == created.Id);
         confirmed.TicketCodes.Count.ShouldBe(2);
         confirmed.FromStopName.ShouldBe("Colombo");
+
+        // Reporting gets the money split and the route.
+        var figures = confirmed.Figures.ShouldNotBeNull();
+        figures.RouteId.ShouldBe(trip.RouteId);
+        figures.PassengerCount.ShouldBe(2);
+        figures.SeatSubtotal.ShouldBe(6400m);
+        figures.BookingFee.ShouldBe(100m);
     }
 
     [Fact]

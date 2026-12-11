@@ -413,6 +413,7 @@ erDiagram
         varchar_11 Reference UK
         decimal_12_2 RefundAmount
         varchar_200 RefundTerms
+        uniqueidentifier RouteId "null"
         nvarchar_100 RouteName "null"
         decimal_12_2 SeatSubtotal
         tinyint Status
@@ -606,6 +607,15 @@ erDiagram
         uniqueidentifier PayoutId FK "null"
         uniqueidentifier TripId "null"
     }
+    OwnerPayees {
+        uniqueidentifier OwnerId PK
+        nvarchar_100 AccountName "null"
+        varchar_30 AccountNumber "null"
+        nvarchar_100 BankName "null"
+        nvarchar_100 BranchName "null"
+        nvarchar_150 BusinessName
+        varchar_16 PhoneNumber
+    }
     PaymentNotifications {
         uniqueidentifier Id PK
         decimal_12_2 Amount "null"
@@ -720,6 +730,16 @@ erDiagram
 
 ```mermaid
 erDiagram
+    AudienceMembers {
+        uniqueidentifier Id PK
+        bit IsCustomer
+        bit IsDriver
+        bit IsOwner
+        tinyint Language
+        uniqueidentifier OwnerId "null"
+        varchar_20 PhoneNumber UK
+        uniqueidentifier UserId "null"
+    }
     BookingContacts {
         uniqueidentifier Id PK
         datetime2 ConfirmedAt
@@ -733,6 +753,7 @@ erDiagram
         uniqueidentifier PayerUserId
         varchar_20 Reference
         datetime2 RemindedAt "null"
+        uniqueidentifier RouteId "null"
         nvarchar_200 Seats
         nvarchar_150 ToName
         uniqueidentifier TripId
@@ -809,11 +830,14 @@ erDiagram
         decimal_12_2 Discount
         decimal_12_2 FareAmount
         bit IsCancelled
+        nvarchar_100 OperatorName "null"
         uniqueidentifier OwnerId
         tinyint PaymentMethod
+        decimal_12_2 PlatformRevenue
         varchar_11 Reference UK
         decimal_12_2 RefundAmount
         uniqueidentifier RouteId "null"
+        nvarchar_100 RouteName "null"
         int SeatCount
         date TravelDate
         uniqueidentifier TripId
@@ -832,8 +856,19 @@ erDiagram
         decimal_14_2 GrossFare
         decimal_14_2 OnlineAmount
         uniqueidentifier OwnerId
+        decimal_14_2 PlatformRevenue
         decimal_14_2 Refunds
         int Seats
         tinyint TripType
+    }
+    PendingCommissions {
+        uniqueidentifier BookingId PK
+        decimal_12_2 Amount
+        datetime2 ReceivedAt
+    }
+    Routes {
+        uniqueidentifier RouteId PK
+        nvarchar_60 FromCity
+        nvarchar_60 ToCity
     }
 ```

@@ -624,3 +624,63 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110723_Phase8ReportsPayouts'
+)
+BEGIN
+    DROP INDEX [IX_Payouts_OwnerId_PeriodStart] ON [payment].[Payouts];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110723_Phase8ReportsPayouts'
+)
+BEGIN
+    CREATE TABLE [payment].[OwnerPayees] (
+        [OwnerId] uniqueidentifier NOT NULL,
+        [BusinessName] nvarchar(150) NOT NULL,
+        [PhoneNumber] varchar(16) NOT NULL,
+        [BankName] nvarchar(100) NULL,
+        [BranchName] nvarchar(100) NULL,
+        [AccountName] nvarchar(100) NULL,
+        [AccountNumber] varchar(30) NULL,
+        [UpdatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_OwnerPayees] PRIMARY KEY ([OwnerId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110723_Phase8ReportsPayouts'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'OwnerId', N'AccountName', N'AccountNumber', N'BankName', N'BranchName', N'BusinessName', N'PhoneNumber', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[payment].[OwnerPayees]'))
+        SET IDENTITY_INSERT [payment].[OwnerPayees] ON;
+    EXEC(N'INSERT INTO [payment].[OwnerPayees] ([OwnerId], [AccountName], [AccountNumber], [BankName], [BranchName], [BusinessName], [PhoneNumber], [UpdatedAt])
+    VALUES (''20000000-0000-4000-8000-000000000001'', N''Yarl Express (Pvt) Ltd'', ''0000123456'', N''Bank of Ceylon'', N''Jaffna'', N''Yarl Express'', ''+94770000020'', ''2026-12-01T00:00:00.0000000Z'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'OwnerId', N'AccountName', N'AccountNumber', N'BankName', N'BranchName', N'BusinessName', N'PhoneNumber', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[payment].[OwnerPayees]'))
+        SET IDENTITY_INSERT [payment].[OwnerPayees] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110723_Phase8ReportsPayouts'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Payouts_OwnerId_PeriodStart] ON [payment].[Payouts] ([OwnerId], [PeriodStart]) WHERE [IsDeleted] = 0 AND [Status] IN (1, 2, 3)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110723_Phase8ReportsPayouts'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210110723_Phase8ReportsPayouts', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

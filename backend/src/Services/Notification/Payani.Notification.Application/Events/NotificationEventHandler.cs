@@ -17,6 +17,7 @@ namespace Payani.Notification.Application.Events;
 public sealed partial class NotificationEventHandler(
     INotificationDbContext db,
     NotificationDispatcher dispatcher,
+    Audience.AudienceDirectory audience,
     IOptions<NotificationOptions> options,
     TimeProvider time,
     ILogger<NotificationEventHandler> logger)
@@ -62,8 +63,11 @@ public sealed partial class NotificationEventHandler(
                 seats,
                 confirmed.DepartureUtc,
                 time.GetUtcNow().UtcDateTime);
+            contact.OnRoute(confirmed.Figures?.RouteId);
             db.BookingContacts.Add(contact);
         }
+
+        await audience.UseBookingLanguageAsync(confirmed.PayerUserId, language, cancellationToken);
 
         var values = new Dictionary<string, string>
         {
@@ -161,6 +165,38 @@ public sealed partial class NotificationEventHandler(
 
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>Tells the owner by SMS that their weekly payout reached the bank.</summary>
+    public async Task OnPayoutPaidAsync(PayoutPaid paid, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(paid);
+        var owner = await db.AudienceMembers.AsNoTracking().FirstOrDefaultAsync(member => member.OwnerId == paid.OwnerId, cancellationToken);
+        if (owner is null)
+        {
+            LogNoOwnerPhone(paid.OwnerId);
+            return;
+        }
+
+        await dispatcher.SendSmsAsync(
+            new SmsRequest(
+                owner.UserId,
+                owner.PhoneNumber,
+                TemplateKeys.PayoutPaid,
+                owner.Language,
+                new Dictionary<string, string>
+                {
+                    ["amount"] = MessageFormat.Money(paid.NetAmount),
+                    ["from"] = paid.PeriodStart.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    ["to"] = paid.PeriodEnd.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    ["reference"] = paid.BankReference,
+                },
+                paid.PayoutId.ToString()),
+            cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No phone number is known for owner {OwnerId}; the payout SMS was not sent.")]
+    private partial void LogNoOwnerPhone(Guid ownerId);
 
     public async Task OnHireQuoteReceivedAsync(HireQuoteReceived quote, CancellationToken cancellationToken)
     {

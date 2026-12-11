@@ -23,6 +23,8 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
 
     public DbSet<BookingContact> BookingContacts => Set<BookingContact>();
 
+    public DbSet<AudienceMember> AudienceMembers => Set<AudienceMember>();
+
     protected override string Schema => SchemaName;
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
@@ -98,6 +100,17 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             builder.Property(contact => contact.Seats).HasMaxLength(200).IsRequired();
             builder.HasIndex(contact => contact.TripId);
             builder.HasIndex(contact => new { contact.IsCancelled, contact.RemindedAt, contact.DepartureUtc });
+            builder.HasIndex(contact => contact.RouteId).HasFilter("[RouteId] IS NOT NULL");
+        });
+
+        modelBuilder.Entity<AudienceMember>(builder =>
+        {
+            builder.ToTable("AudienceMembers");
+            builder.Property(member => member.PhoneNumber).HasMaxLength(20).IsUnicode(false).IsRequired();
+            builder.Property(member => member.Language).HasConversion<byte>();
+            builder.HasIndex(member => member.PhoneNumber).IsUnique();
+            builder.HasIndex(member => member.UserId).HasFilter("[UserId] IS NOT NULL");
+            builder.HasIndex(member => member.OwnerId).HasFilter("[OwnerId] IS NOT NULL");
         });
 
         NotificationSeed.Apply(modelBuilder);

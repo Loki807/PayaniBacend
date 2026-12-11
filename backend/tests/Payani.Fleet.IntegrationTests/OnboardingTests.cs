@@ -12,6 +12,7 @@ using Payani.Fleet.Application.Drivers;
 using Payani.Fleet.Application.Owners;
 using Payani.Fleet.Application.Vehicles;
 using Payani.Fleet.Domain;
+using Payani.ServiceDefaults.Security;
 
 namespace Payani.Fleet.IntegrationTests;
 
@@ -46,6 +47,18 @@ public sealed class OnboardingTests(FleetApiFactory factory)
         var ownerEvent = await factory.Events.WaitForAsync<OwnerApproved>(e => e.OwnerId == owner.Id);
         ownerEvent.UserId.ShouldBe(userId);
         ownerEvent.BusinessName.ShouldBe("Vanni Travels");
+
+        // Payment Service gets the payee; the bank account follows when the owner adds it.
+        (await factory.Events.WaitForAsync<OwnerPayeeUpdated>(e => e.OwnerId == owner.Id)).AccountNumber.ShouldBeNull();
+        using (var approvedOwner = factory.ClientFor(new TokenSubject(userId, FleetApiFactory.RandomPhone(), [PayaniRoles.Owner], OwnerId: owner.Id)))
+        {
+            var bank = await approvedOwner.PutAsJsonAsync("/api/fleet/owners/me/bank-account", new BankAccountRequest("Bank of Ceylon", "Vavuniya", "Vanni Travels", "7788990011"), Ct);
+            bank.StatusCode.ShouldBe(HttpStatusCode.OK, await bank.Content.ReadAsStringAsync(Ct));
+        }
+
+        var payee = await factory.Events.WaitForAsync<OwnerPayeeUpdated>(e => e.OwnerId == owner.Id && e.AccountNumber != null);
+        payee.AccountNumber.ShouldBe("7788990011");
+        payee.BankName.ShouldBe("Bank of Ceylon");
 
         // A van needs registration, insurance and revenue licence (no route permit).
         var plate = $"NP {(char)('A' + Random.Shared.Next(26))}{(char)('A' + Random.Shared.Next(26))}-{Random.Shared.Next(1000, 9999)}";

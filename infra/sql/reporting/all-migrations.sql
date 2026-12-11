@@ -251,3 +251,74 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [report].[DailySales] ADD [PlatformRevenue] decimal(14,2) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [report].[BookingFacts] ADD [OperatorName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [report].[BookingFacts] ADD [PlatformRevenue] decimal(12,2) NOT NULL DEFAULT 0.0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    ALTER TABLE [report].[BookingFacts] ADD [RouteName] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    CREATE TABLE [report].[PendingCommissions] (
+        [BookingId] uniqueidentifier NOT NULL,
+        [Amount] decimal(12,2) NOT NULL,
+        [ReceivedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_PendingCommissions] PRIMARY KEY ([BookingId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    CREATE TABLE [report].[Routes] (
+        [RouteId] uniqueidentifier NOT NULL,
+        [FromCity] nvarchar(60) NOT NULL,
+        [ToCity] nvarchar(60) NOT NULL,
+        CONSTRAINT [PK_Routes] PRIMARY KEY ([RouteId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [migrations].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210110730_Phase8ReportsPayouts'
+)
+BEGIN
+    INSERT INTO [migrations].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210110730_Phase8ReportsPayouts', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

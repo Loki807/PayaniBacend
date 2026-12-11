@@ -114,6 +114,9 @@ public sealed class Booking : AggregateRoot
 
     public string? RouteName { get; private set; }
 
+    /// <summary>The scheduled route; null for private hires and airport transfers.</summary>
+    public Guid? RouteId { get; private set; }
+
     public string? OperatorName { get; private set; }
 
     public string? PickupPointName { get; private set; }
@@ -186,6 +189,7 @@ public sealed class Booking : AggregateRoot
 
         if (journey is not null)
         {
+            booking.RouteId = journey.RouteId;
             booking.FromStopId = journey.FromStopId;
             booking.ToStopId = journey.ToStopId;
             booking.FromStopName = journey.FromStopName;
@@ -406,6 +410,7 @@ public sealed record RefundRule(int MinHours, decimal Percent);
 
 /// <summary>The passenger's part of the trip and the names shown on the ticket, copied when the booking is made.</summary>
 public sealed record BookingJourney(
+    Guid RouteId,
     Guid FromStopId,
     Guid ToStopId,
     string FromStopName,

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payani.BuildingBlocks.Contracts.Seed;
 using Payani.Payment.Domain;
 
 namespace Payani.Payment.Infrastructure.Persistence;
@@ -19,6 +20,19 @@ internal static class PaymentSeed
             CreatedAt = SeededAt,
             CreatedBy = "seed",
             IsDeleted = false,
+        });
+
+        // The demo owner from FleetSeed, so the weekly payout has bank details before any OwnerPayeeUpdated arrives.
+        modelBuilder.Entity<OwnerPayee>().HasData(new
+        {
+            OwnerId = DemoData.Fleet.Owner,
+            BusinessName = "Yarl Express",
+            PhoneNumber = DemoData.Phones.Owner,
+            BankName = "Bank of Ceylon",
+            BranchName = "Jaffna",
+            AccountName = "Yarl Express (Pvt) Ltd",
+            AccountNumber = "0000123456",
+            UpdatedAt = SeededAt,
         });
 
         modelBuilder.Entity<PaymentSettings>().HasData(new

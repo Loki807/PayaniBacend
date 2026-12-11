@@ -21,6 +21,8 @@ public static class DependencyInjection
         services.AddScoped<RefundProcessor>();
         services.AddScoped<PaymentAdminService>();
         services.AddScoped<OwnerEarningsService>();
+        services.AddScoped<Payouts.PayoutService>();
+        services.AddScoped<Payouts.PayeeDirectory>();
         return services;
     }
 }

@@ -386,6 +386,9 @@ namespace Payani.Booking.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<Guid?>("RouteId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("RouteName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");

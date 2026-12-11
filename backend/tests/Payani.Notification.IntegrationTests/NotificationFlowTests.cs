@@ -219,7 +219,7 @@ public sealed class NotificationFlowTests(NotificationApiFactory api)
     {
         var admin = api.ClientFor(NotificationApiFactory.Admin());
         var templates = await admin.GetFromJsonAsync<List<TemplateResponse>>("/api/notification/admin/templates", Cancel);
-        templates.ShouldNotBeNull().Count.ShouldBe(33);
+        templates.ShouldNotBeNull().Count.ShouldBe(36);
         var sinhalaQuote = templates.Single(template => template.Key == TemplateKeys.HireQuote && template.Language == Language.Sinhala);
         sinhalaQuote.Placeholders.ShouldBe(["operator", "price"]);
 

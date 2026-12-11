@@ -69,6 +69,9 @@ services.Add("tracking", "../Services/Tracking/Payani.Tracking.Api/Payani.Tracki
 // written to the log; set Sms__*, Email__* user-secrets on this project to send for real (see docs/setup.md).
 services.Add("notification", "../Services/Notification/Payani.Notification.Api/Payani.Notification.Api.csproj", "notifydb");
 
+// Reporting builds the admin dashboard from booking and payment events into its own ReportDb.
+services.Add("reporting", "../Services/Reporting/Payani.Reporting.Api/Payani.Reporting.Api.csproj", "reportdb");
+
 // ---- API gateway (the only entry point for the apps) ----
 var gateway = builder.AddDotnetProject(PayaniResources.Gateway, "../ApiGateway/Payani.ApiGateway/Payani.ApiGateway.csproj")
     .WithExternalHttpEndpoints()

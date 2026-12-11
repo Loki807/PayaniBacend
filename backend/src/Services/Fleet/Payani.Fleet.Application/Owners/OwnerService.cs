@@ -32,7 +32,8 @@ public sealed class OwnerService(
     TimeProvider time,
     IValidator<RegisterOwnerRequest> registerValidator,
     IValidator<UpdateOwnerRequest> updateValidator,
-    IValidator<BankAccountRequest> bankValidator)
+    IValidator<BankAccountRequest> bankValidator,
+    IIntegrationEventPublisher events)
 {
     public async Task<Result<OwnerResponse>> RegisterAsync(RegisterOwnerRequest request, CancellationToken cancellationToken)
     {
@@ -75,6 +76,7 @@ public sealed class OwnerService(
         }
 
         owner.Value.UpdateDetails(request.BusinessName, request.ContactName, request.Email, request.BusinessRegistrationNumber, request.Address, request.City);
+        await PublishPayeeAsync(owner.Value, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return await ToResponseAsync(owner.Value, cancellationToken);
     }
@@ -93,9 +95,14 @@ public sealed class OwnerService(
         }
 
         owner.Value.SetBankAccount(new BankAccount(request.BankName.Trim(), request.BranchName.Trim(), request.AccountName.Trim(), request.AccountNumber.Trim()));
+        await PublishPayeeAsync(owner.Value, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return await ToResponseAsync(owner.Value, cancellationToken);
     }
+
+    /// <summary>Payment Service keeps the payee details only for approved owners; others are sent at approval.</summary>
+    private Task PublishPayeeAsync(Owner owner, CancellationToken cancellationToken) =>
+        owner.IsApproved ? events.PublishAsync(owner.ToPayeeUpdated(), cancellationToken) : Task.CompletedTask;
 
     private async Task<OwnerResponse> ToResponseAsync(Owner owner, CancellationToken cancellationToken)
     {

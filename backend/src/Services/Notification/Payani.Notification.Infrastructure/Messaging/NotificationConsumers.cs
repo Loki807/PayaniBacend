@@ -1,5 +1,6 @@
 using MassTransit;
 using Payani.BuildingBlocks.Contracts.Events;
+using Payani.Notification.Application.Audience;
 using Payani.Notification.Application.Events;
 
 namespace Payani.Notification.Infrastructure.Messaging;
@@ -29,4 +30,24 @@ public sealed class TripStartedConsumer(NotificationEventHandler handler) : ICon
 public sealed class HireQuoteReceivedConsumer(NotificationEventHandler handler) : IConsumer<HireQuoteReceived>
 {
     public Task Consume(ConsumeContext<HireQuoteReceived> context) => handler.OnHireQuoteReceivedAsync(context.Message, context.CancellationToken);
+}
+
+public sealed class PayoutPaidConsumer(NotificationEventHandler handler) : IConsumer<PayoutPaid>
+{
+    public Task Consume(ConsumeContext<PayoutPaid> context) => handler.OnPayoutPaidAsync(context.Message, context.CancellationToken);
+}
+
+public sealed class UserRegisteredConsumer(AudienceDirectory audience) : IConsumer<UserRegistered>
+{
+    public Task Consume(ConsumeContext<UserRegistered> context) => audience.OnUserRegisteredAsync(context.Message, context.CancellationToken);
+}
+
+public sealed class OwnerApprovedConsumer(AudienceDirectory audience) : IConsumer<OwnerApproved>
+{
+    public Task Consume(ConsumeContext<OwnerApproved> context) => audience.OnOwnerApprovedAsync(context.Message, context.CancellationToken);
+}
+
+public sealed class DriverApprovedConsumer(AudienceDirectory audience) : IConsumer<DriverApproved>
+{
+    public Task Consume(ConsumeContext<DriverApproved> context) => audience.OnDriverApprovedAsync(context.Message, context.CancellationToken);
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Payani.BuildingBlocks.Application.Abstractions;
 using Payani.BuildingBlocks.Contracts.Common;
 using Payani.BuildingBlocks.Contracts.Events;
 using Payani.BuildingBlocks.Domain;
@@ -16,7 +17,7 @@ public sealed class ChargeNotReadyException(Guid bookingId)
 /// The payment side of the booking saga: keeps the booking charge in step with Booking Service, writes the
 /// operator's ledger (fare, commission, refunds, cash) and queues refunds.
 /// </summary>
-public sealed partial class ChargeLifecycle(IPaymentDbContext db, TimeProvider time, ILogger<ChargeLifecycle> logger)
+public sealed partial class ChargeLifecycle(IPaymentDbContext db, IIntegrationEventPublisher events, TimeProvider time, ILogger<ChargeLifecycle> logger)
 {
     public async Task OnBookingCreatedAsync(BookingCreated message, CancellationToken cancellationToken)
     {
@@ -58,7 +59,13 @@ public sealed partial class ChargeLifecycle(IPaymentDbContext db, TimeProvider t
             .Where(rate => (rate.OwnerId == null || rate.OwnerId == charge.OwnerId) && (rate.TripType == null || rate.TripType == charge.TripType))
             .ToListAsync(cancellationToken);
         var percent = CommissionRate.Resolve(rates, charge.OwnerId, charge.TripType, departureDay)?.Percent ?? 0m;
-        db.Ledger.AddRange(charge.Confirm(percent, time.GetUtcNow().UtcDateTime));
+        var entries = charge.Confirm(percent, time.GetUtcNow().UtcDateTime);
+        if (entries.Count > 0)
+        {
+            db.Ledger.AddRange(entries);
+            await events.PublishAsync(new BookingCommissionChanged(charge.Id, charge.OwnerId, charge.CommissionAmount, Money.Lkr), cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -71,7 +78,13 @@ public sealed partial class ChargeLifecycle(IPaymentDbContext db, TimeProvider t
         var charge = await db.Charges.FirstOrDefaultAsync(item => item.Id == message.BookingId, cancellationToken)
             ?? throw new ChargeNotReadyException(message.BookingId);
         var now = time.GetUtcNow().UtcDateTime;
-        db.Ledger.AddRange(charge.Cancel(message.RefundAmount, now));
+        var entries = charge.Cancel(message.RefundAmount, now);
+        db.Ledger.AddRange(entries);
+        if (entries.Count > 0)
+        {
+            var returned = entries.Where(entry => entry.EntryType == LedgerEntryType.Commission).Sum(entry => entry.Amount);
+            await events.PublishAsync(new BookingCommissionChanged(charge.Id, charge.OwnerId, charge.CommissionAmount - returned, Money.Lkr), cancellationToken);
+        }
 
         if (message.RefundAmount > 0)
         {

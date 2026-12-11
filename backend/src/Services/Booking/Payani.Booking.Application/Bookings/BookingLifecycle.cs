@@ -39,7 +39,16 @@ public sealed class BookingLifecycle(IBookingDbContext db, IIntegrationEventPubl
                 booking.FromStopName ?? string.Empty,
                 booking.ToStopName ?? string.Empty,
                 tickets.Select(ticket => ticket.Code).ToList(),
-                booking.ContactEmail),
+                booking.ContactEmail,
+                new BookingFigures(
+                    booking.TripType,
+                    booking.RouteId,
+                    booking.RouteName,
+                    booking.OperatorName,
+                    booking.Passengers.Count,
+                    booking.SeatSubtotal,
+                    booking.BookingFee,
+                    booking.DiscountAmount)),
             cancellationToken);
     }
 

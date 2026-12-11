@@ -487,6 +487,60 @@ namespace Payani.Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("OwnerLedger", "payment");
                 });
 
+            modelBuilder.Entity("Payani.Payment.Domain.OwnerPayee", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AccountNumber")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BranchName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("OwnerId");
+
+                    b.ToTable("OwnerPayees", "payment");
+
+                    b.HasData(
+                        new
+                        {
+                            OwnerId = new Guid("20000000-0000-4000-8000-000000000001"),
+                            AccountName = "Yarl Express (Pvt) Ltd",
+                            AccountNumber = "0000123456",
+                            BankName = "Bank of Ceylon",
+                            BranchName = "Jaffna",
+                            BusinessName = "Yarl Express",
+                            PhoneNumber = "+94770000020",
+                            UpdatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("Payani.Payment.Domain.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -818,7 +872,7 @@ namespace Payani.Payment.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OwnerId", "PeriodStart")
                         .IsUnique()
-                        .HasFilter("[IsDeleted] = 0 AND [Status] <> 5");
+                        .HasFilter("[IsDeleted] = 0 AND [Status] IN (1, 2, 3)");
 
                     b.ToTable("Payouts", "payment");
                 });

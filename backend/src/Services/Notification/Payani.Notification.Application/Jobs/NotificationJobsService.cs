@@ -82,6 +82,7 @@ public sealed partial class NotificationJobsService(
             .Where(message => message.Status == MessageStatus.Failed
                 && (message.Channel == NotificationChannel.Sms || message.Channel == NotificationChannel.Email)
                 && message.TemplateKey != TemplateKeys.OtpLogin
+                && message.CampaignId == null
                 && message.Attempts < Options.MaxAttempts
                 && message.CreatedAt >= since)
             .OrderBy(message => message.CreatedAt)

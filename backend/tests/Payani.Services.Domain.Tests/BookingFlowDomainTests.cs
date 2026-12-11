@@ -16,7 +16,7 @@ public sealed class RefundTermsTests
             new BookingContact("Anu", "+94771112230", null, false, "en"),
             [new PassengerSeat("Anu", "+94771112230", PassengerGender.Female, "1"), new PassengerSeat("Siva", "+94771112231", PassengerGender.Male, "2")],
             seatPrice: 3200m, bookingFeePerSeat: 50m, holdId: Guid.NewGuid(), holdExpiresAt: Departure.AddDays(-3),
-            journey: new BookingJourney(Guid.NewGuid(), Guid.NewGuid(), "Colombo", "Jaffna", "Colombo to Jaffna", "Yarl Express", null, null, Departure.AddHours(8),
+            journey: new BookingJourney(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Colombo", "Jaffna", "Colombo to Jaffna", "Yarl Express", null, null, Departure.AddHours(8),
                 [new RefundRule(24, 90m), new RefundRule(6, 50m), new RefundRule(0, 0m)]));
         if (discount > 0)
         {

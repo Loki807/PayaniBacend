@@ -69,6 +69,8 @@ jobs:
           --project tests/Payani.Tracking.IntegrationTests
           && dotnet test --no-build -c Release
           --project tests/Payani.Notification.IntegrationTests
+          && dotnet test --no-build -c Release
+          --project tests/Payani.Reporting.IntegrationTests
 
       - name: Migrations, SQL scripts and ER diagrams are up to date
         run: |

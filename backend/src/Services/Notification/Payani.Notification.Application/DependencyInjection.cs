@@ -18,6 +18,10 @@ public static class DependencyInjection
         services.AddScoped<NotificationJobsService>();
         services.AddScoped<DeviceService>();
         services.AddScoped<NotificationAdminService>();
+        services.AddScoped<Audience.AudienceDirectory>();
+        services.AddScoped<Campaigns.CampaignAudienceQuery>();
+        services.AddScoped<Campaigns.CampaignSender>();
+        services.AddScoped<Campaigns.CampaignService>();
         return services;
     }
 }

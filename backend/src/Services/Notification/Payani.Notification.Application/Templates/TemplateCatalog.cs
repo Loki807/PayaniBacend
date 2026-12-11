@@ -16,6 +16,7 @@ public static class TemplateCatalog
         [TemplateKeys.TripReminder] = ["reference", "name", "from", "to", "date", "time", "pickup", "seats"],
         [TemplateKeys.TripStarted] = ["reference", "from", "to"],
         [TemplateKeys.HireQuote] = ["operator", "price"],
+        [TemplateKeys.PayoutPaid] = ["amount", "from", "to", "reference"],
     };
 
     public static IReadOnlyList<string> PlaceholdersFor(string key) =>

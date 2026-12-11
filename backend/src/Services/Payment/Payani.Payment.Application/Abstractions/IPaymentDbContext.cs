@@ -19,6 +19,10 @@ public interface IPaymentDbContext
 
     DbSet<OwnerLedgerEntry> Ledger { get; }
 
+    DbSet<Payout> Payouts { get; }
+
+    DbSet<OwnerPayee> Payees { get; }
+
     DbSet<PaymentSettings> Settings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

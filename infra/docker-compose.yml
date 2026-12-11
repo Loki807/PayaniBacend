@@ -118,7 +118,7 @@ services:
       ConnectionStrings__paymentdb: &sql-payment "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__trackingdb: &sql-tracking "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__notifydb: &sql-notify "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__reportdb: &sql-report "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
     restart: "no"
 
   identity-api:
@@ -357,6 +357,32 @@ services:
       - "5107:8080"
     restart: unless-stopped
 
+  reporting-api:
+    profiles: ["app"]
+    build:
+      context: ../backend
+      dockerfile: ../infra/docker/Service.Dockerfile
+      args:
+        PROJECT: src/Services/Reporting/Payani.Reporting.Api/Payani.Reporting.Api.csproj
+        ASSEMBLY: Payani.Reporting.Api
+    image: payani/reporting-api:local
+    container_name: payani-reporting-api
+    depends_on:
+      dbmigrator:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      Database__MigrateOnStartup: "false"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/.env}
+      Seq__ServerUrl: http://seq:80
+      ConnectionStrings__reportdb: *sql-report
+      ConnectionStrings__rabbitmq: amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    ports:
+      - "5108:8080"
+    restart: unless-stopped
+
   gateway:
     profiles: ["app"]
     build:
@@ -380,6 +406,8 @@ services:
       tracking-api:
         condition: service_started
       notification-api:
+        condition: service_started
+      reporting-api:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}

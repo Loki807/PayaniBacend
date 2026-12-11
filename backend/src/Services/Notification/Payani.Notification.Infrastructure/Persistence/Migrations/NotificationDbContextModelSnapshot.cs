@@ -193,6 +193,55 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxState", "messaging");
                 });
 
+            modelBuilder.Entity("Payani.Notification.Domain.AudienceMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCustomer")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDriver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Language")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId")
+                        .HasFilter("[OwnerId] IS NOT NULL");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
+                        .HasFilter("[UserId] IS NOT NULL");
+
+                    b.ToTable("AudienceMembers", "notify");
+                });
+
             modelBuilder.Entity("Payani.Notification.Domain.BookingContact", b =>
                 {
                     b.Property<Guid>("Id")
@@ -242,6 +291,9 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("RemindedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("RouteId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Seats")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -256,6 +308,9 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RouteId")
+                        .HasFilter("[RouteId] IS NOT NULL");
 
                     b.HasIndex("TripId");
 
@@ -966,6 +1021,42 @@ namespace Payani.Notification.Infrastructure.Persistence.Migrations
                             Key = "booking.cancelled",
                             Language = (byte)3,
                             Subject = "Payani වෙන්කිරීම {{reference}} අවලංගුයි"
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000034"),
+                            Body = "Payani paid LKR {{amount}} to your bank for {{from}} to {{to}}. Bank reference: {{reference}}.",
+                            Channel = (byte)1,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "payout.paid",
+                            Language = (byte)1
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000035"),
+                            Body = "{{from}} முதல் {{to}} வரையான காலத்துக்கு LKR {{amount}} உங்கள் வங்கிக் கணக்கில் Payani செலுத்தியது. வங்கி குறிப்பு: {{reference}}.",
+                            Channel = (byte)1,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "payout.paid",
+                            Language = (byte)2
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-4000-8000-000000000036"),
+                            Body = "{{from}} සිට {{to}} දක්වා කාලය සඳහා LKR {{amount}} Payani ඔබගේ බැංකු ගිණුමට ගෙවීය. බැංකු යොමුව: {{reference}}.",
+                            Channel = (byte)1,
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "seed",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "payout.paid",
+                            Language = (byte)3
                         });
                 });
 

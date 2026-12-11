@@ -44,6 +44,8 @@ BEGIN
     SET @sql = N'USE ' + QUOTENAME(@database) + N';
         IF USER_ID(' + QUOTENAME(@login, '''') + N') IS NULL
             CREATE USER ' + QUOTENAME(@login) + N' FOR LOGIN ' + QUOTENAME(@login) + N';
+        ELSE
+            ALTER USER ' + QUOTENAME(@login) + N' WITH LOGIN = ' + QUOTENAME(@login) + N';
         ALTER ROLE db_owner ADD MEMBER ' + QUOTENAME(@login) + N';';
     EXEC (@sql);
     PRINT N'Granted ' + @login + N' access to ' + @database;

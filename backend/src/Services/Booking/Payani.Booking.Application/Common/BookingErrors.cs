@@ -20,6 +20,8 @@ public static class BookingErrors
     public static readonly Error PaymentMethodOff = Error.BusinessRule("booking.payment_method", "This payment method is not available right now.");
     public static readonly Error CashLimit = Error.BusinessRule("booking.cash_limit", "This booking is above the cash limit. Please pay by card or bank.");
     public static readonly Error PromoInvalid = Error.BusinessRule("promo.invalid", "This promo code is not valid for this booking.");
+    public static readonly Error PromoNotFound = Error.NotFound("promo.not_found", "Promo code was not found.");
+    public static readonly Error PromoCodeTaken = Error.Conflict("promo.code_taken", "A promo code with this code already exists.");
     public static readonly Error PromoUsed = Error.BusinessRule("promo.used", "You have already used this promo code.");
     public static readonly Error BookingNotFound = Error.NotFound("booking.not_found", "Booking was not found.");
     public static readonly Error NotCancellable = Error.BusinessRule("booking.not_cancellable", "This booking can no longer be cancelled.");

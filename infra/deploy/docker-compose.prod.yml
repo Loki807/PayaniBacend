@@ -1,0 +1,425 @@
+# Payani production stack for one VPS (Docker Compose + Caddy with automatic HTTPS).
+# Full guide: docs/deployment.md.
+#
+#   cd infra/deploy
+#   cp .env.example .env              # fill in every value (chmod 600 .env)
+#   docker compose -f docker-compose.prod.yml build
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Only Caddy is reachable from the internet (ports 80 and 443). SQL Server, RabbitMQ, Redis and Seq listen on the
+# internal network; the RabbitMQ and Seq web pages are bound to 127.0.0.1 for an SSH tunnel.
+name: payani-prod
+
+x-dotnet-service: &dotnet-service
+  restart: unless-stopped
+  networks: [backend]
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+x-dotnet-env: &dotnet-env
+  ASPNETCORE_ENVIRONMENT: Production
+  TZ: Etc/UTC
+  Database__MigrateOnStartup: "false"
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in infra/deploy/.env}
+  Seq__ServerUrl: http://seq:80
+  Seq__ApiKey: ${SEQ_API_KEY:-}
+
+x-dotnet-build: &dotnet-build
+  context: ../../backend
+  dockerfile: ../infra/docker/Service.Dockerfile
+
+x-depends-infra: &depends-infra
+  dbmigrator:
+    condition: service_completed_successfully
+  rabbitmq:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    networks: [backend]
+    logging: *logging
+    environment:
+      ACCEPT_EULA: "Y"
+      # Express is free for production (10 GB per database). Use Standard or Web with your own licence when you outgrow it.
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in infra/deploy/.env}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+      TZ: Etc/UTC
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+      # backup.sh writes .bak files here (a folder on the server, outside Docker).
+      - ${BACKUP_DIR:-/var/backups/payani}/sql:/var/opt/mssql/backup
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # One-shot job: creates the eight databases and one SQL login per service (each limited to its own database).
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    networks: [backend]
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD:?Set SERVICE_DB_PASSWORD in infra/deploy/.env}
+    volumes:
+      - ../sql:/scripts:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        sqlcmd=/opt/mssql-tools18/bin/sqlcmd
+        $$sqlcmd -C -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" -b -i /scripts/00-create-databases.sql
+        # The script's own :setvar would win over -v, so drop it and pass the password from the environment.
+        sed '/^:setvar AppPassword/d' /scripts/01-create-app-logins.sql > /tmp/01-create-app-logins.sql
+        $$sqlcmd -C -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" -b -v AppPassword="$$SERVICE_DB_PASSWORD" -i /tmp/01-create-app-logins.sql
+    restart: "no"
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: payani-rabbitmq
+    restart: unless-stopped
+    networks: [backend]
+    logging: *logging
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-payani}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in infra/deploy/.env}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    networks: [backend]
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in infra/deploy/.env}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  seq:
+    image: datalust/seq:latest
+    restart: unless-stopped
+    networks: [backend]
+    logging: *logging
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:?Set SEQ_ADMIN_PASSWORD in infra/deploy/.env}
+    ports:
+      - "127.0.0.1:5341:80"
+    volumes:
+      - seq-data:/data
+
+  # ---------------------------------------------------------------- database migrations (runs on every `up`)
+  dbmigrator:
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Tools/Payani.DbMigrator/Payani.DbMigrator.csproj
+        ASSEMBLY: Payani.DbMigrator
+    image: payani/dbmigrator:${PAYANI_VERSION:-latest}
+    networks: [backend]
+    logging: *logging
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      Seq__ServerUrl: http://seq:80
+      # No demo trips in production; trips come from the schedules owners create.
+      Migrator__DemoTripDays: "0"
+      ConnectionStrings__identitydb: "Server=sqlserver,1433;Database=IdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__fleetdb: "Server=sqlserver,1433;Database=FleetDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__tripdb: "Server=sqlserver,1433;Database=TripDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__bookingdb: "Server=sqlserver,1433;Database=BookingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__paymentdb: "Server=sqlserver,1433;Database=PaymentDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+    restart: "no"
+
+  # ---------------------------------------------------------------- services (each with its own SQL login)
+  identity-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Identity/Payani.Identity.Api/Payani.Identity.Api.csproj
+        ASSEMBLY: Payani.Identity.Api
+    image: payani/identity-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__identitydb: "Server=sqlserver,1433;Database=IdentityDb;User Id=payani_identity;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: &rabbit amqp://${RABBITMQ_USER:-payani}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      ConnectionStrings__redis: &redis redis:6379,password=${REDIS_PASSWORD}
+
+  fleet-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Fleet/Payani.Fleet.Api/Payani.Fleet.Api.csproj
+        ASSEMBLY: Payani.Fleet.Api
+    image: payani/fleet-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      DocumentStorage__RootPath: /app/data/documents
+      ConnectionStrings__fleetdb: "Server=sqlserver,1433;Database=FleetDb;User Id=payani_fleet;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+      ConnectionStrings__redis: *redis
+    volumes:
+      # Uploaded owner, vehicle and driver documents. backup.sh copies this volume every night.
+      - fleet-documents:/app/data/documents
+
+  trip-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Trip/Payani.Trip.Api/Payani.Trip.Api.csproj
+        ASSEMBLY: Payani.Trip.Api
+    image: payani/trip-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__tripdb: "Server=sqlserver,1433;Database=TripDb;User Id=payani_trip;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+      ConnectionStrings__redis: *redis
+
+  booking-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Booking/Payani.Booking.Api/Payani.Booking.Api.csproj
+        ASSEMBLY: Payani.Booking.Api
+    image: payani/booking-api:${PAYANI_VERSION:-latest}
+    depends_on:
+      <<: *depends-infra
+      trip-api:
+        condition: service_started
+    environment:
+      <<: *dotnet-env
+      services__trip-api__http__0: http://trip-api:8080
+      ConnectionStrings__bookingdb: "Server=sqlserver,1433;Database=BookingDb;User Id=payani_booking;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+      ConnectionStrings__redis: *redis
+
+  payment-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Payment/Payani.Payment.Api/Payani.Payment.Api.csproj
+        ASSEMBLY: Payani.Payment.Api
+    image: payani/payment-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      PayHere__Mode: ${PAYHERE_MODE:-Sandbox}
+      PayHere__MerchantId: ${PAYHERE_MERCHANT_ID:?Set PAYHERE_MERCHANT_ID in infra/deploy/.env}
+      PayHere__MerchantSecret: ${PAYHERE_MERCHANT_SECRET:?Set PAYHERE_MERCHANT_SECRET in infra/deploy/.env}
+      PayHere__AppId: ${PAYHERE_APP_ID:-}
+      PayHere__AppSecret: ${PAYHERE_APP_SECRET:-}
+      PayHere__NotifyUrl: https://${API_DOMAIN}/api/payment/webhooks/payhere
+      PayHere__PublicBaseUrl: https://${API_DOMAIN}
+      PayHere__ReturnUrl: https://${SITE_DOMAIN}/booking/{bookingId}/done
+      PayHere__CancelUrl: https://${SITE_DOMAIN}/booking/{bookingId}/payment
+      ConnectionStrings__paymentdb: "Server=sqlserver,1433;Database=PaymentDb;User Id=payani_payment;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+      ConnectionStrings__redis: *redis
+
+  tracking-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Tracking/Payani.Tracking.Api/Payani.Tracking.Api.csproj
+        ASSEMBLY: Payani.Tracking.Api
+    image: payani/tracking-api:${PAYANI_VERSION:-latest}
+    depends_on:
+      <<: *depends-infra
+      booking-api:
+        condition: service_started
+    environment:
+      <<: *dotnet-env
+      services__booking-api__http__0: http://booking-api:8080
+      ConnectionStrings__trackingdb: "Server=sqlserver,1433;Database=TrackingDb;User Id=payani_tracking;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+      ConnectionStrings__redis: *redis
+
+  notification-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Notification/Payani.Notification.Api/Payani.Notification.Api.csproj
+        ASSEMBLY: Payani.Notification.Api
+    image: payani/notification-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      Notifications__WebBaseUrl: https://${SITE_DOMAIN}
+      Sms__Provider: TextLk
+      Sms__TextLk__ApiKey: ${TEXTLK_API_KEY:?Set TEXTLK_API_KEY in infra/deploy/.env}
+      Sms__TextLk__SenderId: ${TEXTLK_SENDER_ID:?Set TEXTLK_SENDER_ID in infra/deploy/.env}
+      Push__ExpoAccessToken: ${EXPO_ACCESS_TOKEN:-}
+      Email__Provider: Smtp
+      Email__Host: ${SMTP_HOST:?Set SMTP_HOST in infra/deploy/.env}
+      Email__Port: ${SMTP_PORT:-587}
+      Email__UserName: ${SMTP_USER:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:?Set EMAIL_FROM in infra/deploy/.env}
+      ConnectionStrings__notifydb: "Server=sqlserver,1433;Database=NotifyDb;User Id=payani_notification;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+
+  reporting-api:
+    <<: *dotnet-service
+    build:
+      <<: *dotnet-build
+      args:
+        PROJECT: src/Services/Reporting/Payani.Reporting.Api/Payani.Reporting.Api.csproj
+        ASSEMBLY: Payani.Reporting.Api
+    image: payani/reporting-api:${PAYANI_VERSION:-latest}
+    depends_on: *depends-infra
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__reportdb: "Server=sqlserver,1433;Database=ReportDb;User Id=payani_reporting;Password=${SERVICE_DB_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__rabbitmq: *rabbit
+
+  gateway:
+    <<: *dotnet-service
+    build:
+      context: ../../backend
+      dockerfile: ../infra/docker/ApiGateway.Dockerfile
+    image: payani/api-gateway:${PAYANI_VERSION:-latest}
+    networks: [backend, edge]
+    depends_on:
+      identity-api: { condition: service_started }
+      fleet-api: { condition: service_started }
+      trip-api: { condition: service_started }
+      booking-api: { condition: service_started }
+      payment-api: { condition: service_started }
+      tracking-api: { condition: service_started }
+      notification-api: { condition: service_started }
+      reporting-api: { condition: service_started }
+    environment:
+      <<: *dotnet-env
+      # Browsers may call the API only from the website and the admin panel.
+      Cors__AllowedOrigins__0: https://${SITE_DOMAIN}
+      Cors__AllowedOrigins__1: https://www.${SITE_DOMAIN}
+      Cors__AllowedOrigins__2: https://${ADMIN_DOMAIN}
+      services__identity-api__http__0: http://identity-api:8080
+      services__fleet-api__http__0: http://fleet-api:8080
+      services__trip-api__http__0: http://trip-api:8080
+      services__booking-api__http__0: http://booking-api:8080
+      services__payment-api__http__0: http://payment-api:8080
+      services__tracking-api__http__0: http://tracking-api:8080
+      services__notification-api__http__0: http://notification-api:8080
+      services__reporting-api__http__0: http://reporting-api:8080
+
+  # ---------------------------------------------------------------- websites (built from the PayaniWebAdmin repository)
+  web:
+    build:
+      context: ${WEB_REPO_DIR:-../../../PayaniWebAdmin}
+      dockerfile: docker/web.Dockerfile
+      args:
+        PUBLIC_API_URL: https://${API_DOMAIN:?Set API_DOMAIN in infra/deploy/.env}
+        SITE_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in infra/deploy/.env}
+        SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    image: payani/web:${PAYANI_VERSION:-latest}
+    restart: unless-stopped
+    networks: [backend, edge]
+    logging: *logging
+    depends_on:
+      gateway: { condition: service_started }
+    environment:
+      PORT: "4000"
+      # Server-side rendering calls the gateway inside the network; browsers use https://API_DOMAIN.
+      API_INTERNAL_URL: http://gateway:8080
+      SITE_URL: https://${SITE_DOMAIN}
+      NG_ALLOWED_HOSTS: ${SITE_DOMAIN},www.${SITE_DOMAIN}
+      NG_TRUST_PROXY_HEADERS: x-forwarded-proto,x-forwarded-host
+
+  admin:
+    build:
+      context: ${WEB_REPO_DIR:-../../../PayaniWebAdmin}
+      dockerfile: docker/admin.Dockerfile
+      args:
+        PUBLIC_API_URL: https://${API_DOMAIN}
+        SITE_URL: https://${SITE_DOMAIN}
+      secrets:
+        - primeui
+    image: payani/admin:${PAYANI_VERSION:-latest}
+    restart: unless-stopped
+    networks: [edge]
+    logging: *logging
+
+  # ---------------------------------------------------------------- HTTPS front door
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [edge]
+    logging: *logging
+    depends_on:
+      gateway: { condition: service_started }
+      web: { condition: service_started }
+      admin: { condition: service_started }
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in infra/deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in infra/deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+secrets:
+  primeui:
+    environment: PRIMEUI_LICENSE_KEY
+
+networks:
+  backend:
+  edge:
+
+volumes:
+  sqlserver-data:
+  rabbitmq-data:
+  redis-data:
+  seq-data:
+  fleet-documents:
+  caddy-data:
+  caddy-config:

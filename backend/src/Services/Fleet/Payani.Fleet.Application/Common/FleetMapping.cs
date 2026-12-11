@@ -1,3 +1,4 @@
+using Payani.BuildingBlocks.Contracts.Events;
 using Payani.Fleet.Domain;
 
 namespace Payani.Fleet.Application.Common;
@@ -72,6 +73,17 @@ public sealed record DocumentResponse(
 
 internal static class FleetMapping
 {
+    /// <summary>The payee copy Payment Service keeps for weekly payouts.</summary>
+    public static OwnerPayeeUpdated ToPayeeUpdated(this Owner owner) => new(
+        owner.Id,
+        owner.UserId,
+        owner.BusinessName,
+        owner.PhoneNumber,
+        owner.BankAccount?.BankName,
+        owner.BankAccount?.BranchName,
+        owner.BankAccount?.AccountName,
+        owner.BankAccount?.AccountNumber);
+
     public static OwnerResponse ToResponse(this Owner owner, IReadOnlyList<DocumentType> missing) => new(
         owner.Id, owner.UserId, owner.OwnerType, owner.BusinessName, owner.ContactName, owner.PhoneNumber, owner.Email,
         owner.NicNumber, owner.BusinessRegistrationNumber, owner.Address, owner.City,

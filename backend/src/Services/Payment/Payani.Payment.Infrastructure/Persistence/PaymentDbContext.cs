@@ -26,6 +26,8 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
 
     public DbSet<Payout> Payouts => Set<Payout>();
 
+    public DbSet<OwnerPayee> Payees => Set<OwnerPayee>();
+
     public DbSet<PaymentSettings> Settings => Set<PaymentSettings>();
 
     protected override string Schema => SchemaName;
@@ -39,6 +41,7 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
         modelBuilder.Entity<CommissionRate>(ConfigureCommission);
         modelBuilder.Entity<OwnerLedgerEntry>(ConfigureLedger);
         modelBuilder.Entity<Payout>(ConfigurePayout);
+        modelBuilder.Entity<OwnerPayee>(ConfigurePayee);
         modelBuilder.Entity<PaymentSettings>(ConfigureSettings);
         PaymentSeed.Apply(modelBuilder);
     }
@@ -159,8 +162,22 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
         builder.Property(payout => payout.Status).HasConversion<byte>();
         builder.Property(payout => payout.BankReference).HasMaxLength(60);
         builder.Property(payout => payout.Notes).HasMaxLength(500);
-        builder.HasIndex(payout => new { payout.OwnerId, payout.PeriodStart }).IsUnique().HasFilter("[IsDeleted] = 0 AND [Status] <> 5");
+        builder.HasIndex(payout => new { payout.OwnerId, payout.PeriodStart }).IsUnique().HasFilter("[IsDeleted] = 0 AND [Status] IN (1, 2, 3)");
         builder.HasIndex(payout => payout.Status);
+    }
+
+    private static void ConfigurePayee(EntityTypeBuilder<OwnerPayee> builder)
+    {
+        builder.ToTable("OwnerPayees");
+        builder.HasKey(payee => payee.OwnerId);
+        builder.Property(payee => payee.OwnerId).ValueGeneratedNever();
+        builder.Property(payee => payee.BusinessName).HasMaxLength(150).IsRequired();
+        builder.Property(payee => payee.PhoneNumber).HasMaxLength(16).IsUnicode(false).IsRequired();
+        builder.Property(payee => payee.BankName).HasMaxLength(100);
+        builder.Property(payee => payee.BranchName).HasMaxLength(100);
+        builder.Property(payee => payee.AccountName).HasMaxLength(100);
+        builder.Property(payee => payee.AccountNumber).HasMaxLength(30).IsUnicode(false);
+        builder.Ignore(payee => payee.HasBankAccount);
     }
 
     private static void ConfigureSettings(EntityTypeBuilder<PaymentSettings> builder)

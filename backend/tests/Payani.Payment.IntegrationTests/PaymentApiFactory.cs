@@ -39,6 +39,8 @@ public sealed class PaymentApiFactory : WebApplicationFactory<Program>, IAsyncLi
             endpoint.Handler<PaymentFailed>(context => Events.Add(context.Message));
             endpoint.Handler<RefundIssued>(context => Events.Add(context.Message));
             endpoint.Handler<PaymentSettingsChanged>(context => Events.Add(context.Message));
+            endpoint.Handler<BookingCommissionChanged>(context => Events.Add(context.Message));
+            endpoint.Handler<PayoutPaid>(context => Events.Add(context.Message));
         });
         await handle.Ready;
     }

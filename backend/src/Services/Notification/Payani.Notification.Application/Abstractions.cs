@@ -14,6 +14,10 @@ public interface INotificationDbContext
 
     DbSet<BookingContact> BookingContacts { get; }
 
+    DbSet<Campaign> Campaigns { get; }
+
+    DbSet<AudienceMember> AudienceMembers { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

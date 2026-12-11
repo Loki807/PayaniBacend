@@ -85,6 +85,14 @@ internal static class NotificationSeed
             "உங்கள் முன்பதிவு {{reference}} ({{from}} முதல் {{to}} வரை, {{date}} {{time}}) ரத்துசெய்யப்பட்டது.\n\nதிருப்பிச் செலுத்தும் தொகை: LKR {{refund}}. அட்டை மூலம் செலுத்திய பணம் 5-7 வேலை நாட்களில் உங்கள் கணக்கிற்கு வரும்.\n\nஇதை நீங்கள் கேட்கவில்லை என்றால் Payani உதவி சேவையைத் தொடர்புகொள்ளவும்."),
         (TemplateKeys.BookingCancelled, NotificationChannel.Email, Language.Sinhala, "Payani වෙන්කිරීම {{reference}} අවලංගුයි",
             "ඔබගේ වෙන්කිරීම {{reference}} ({{from}} සිට {{to}} දක්වා, {{date}} {{time}}) අවලංගු කළා.\n\nආපසු ගෙවීම: LKR {{refund}}. කාඩ්පත් ගෙවීම් වැඩ කරන දින 5-7 ක් ඇතුළත ඔබගේ ගිණුමට ලැබේ.\n\nඔබ මෙය ඉල්ලුවේ නැත්නම් Payani සහාය සේවාව අමතන්න."),
+
+        // Added in Phase 8; kept last so the seeded ids above do not change.
+        (TemplateKeys.PayoutPaid, NotificationChannel.Sms, Language.English, null,
+            "Payani paid LKR {{amount}} to your bank for {{from}} to {{to}}. Bank reference: {{reference}}."),
+        (TemplateKeys.PayoutPaid, NotificationChannel.Sms, Language.Tamil, null,
+            "{{from}} முதல் {{to}} வரையான காலத்துக்கு LKR {{amount}} உங்கள் வங்கிக் கணக்கில் Payani செலுத்தியது. வங்கி குறிப்பு: {{reference}}."),
+        (TemplateKeys.PayoutPaid, NotificationChannel.Sms, Language.Sinhala, null,
+            "{{from}} සිට {{to}} දක්වා කාලය සඳහා LKR {{amount}} Payani ඔබගේ බැංකු ගිණුමට ගෙවීය. බැංකු යොමුව: {{reference}}."),
     ];
 
     public static void Apply(ModelBuilder modelBuilder)

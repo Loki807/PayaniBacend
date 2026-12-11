@@ -62,7 +62,7 @@ public sealed class TrackingTests
 public sealed class DailySalesTests
 {
     [Fact]
-    public void Totals_split_online_and_cash_and_exclude_cancelled_bookings_from_commission()
+    public void Totals_split_online_and_cash_and_count_only_the_commission_kept_on_cancellations()
     {
         var owner = Guid.NewGuid();
         var bookedAt = new DateTime(2026, 12, 8, 3, 0, 0, DateTimeKind.Utc);
@@ -71,6 +71,7 @@ public sealed class DailySalesTests
         var cancelled = new BookingFact(Guid.NewGuid(), "PY-CCCCCCCC", Guid.NewGuid(), null, owner, TripType.Bus, PaymentMethod.PayHere, new DateOnly(2026, 12, 10), bookedAt, 1, 2500m, 50m, 0m, 250m);
         cancelled.MarkCancelled(bookedAt.AddHours(1));
         cancelled.AddRefund(2250m);
+        cancelled.SetCommission(25m); // Payment Service returned 90% of the commission with the 90% refund.
 
         var summary = new DailySalesSummary(online.BookedDate, owner, TripType.Bus);
         summary.Recalculate([online, cash, cancelled], bookedAt);
@@ -79,10 +80,10 @@ public sealed class DailySalesTests
         summary.Bookings.ShouldBe(2);
         summary.Seats.ShouldBe(3);
         summary.Cancellations.ShouldBe(1);
-        summary.Commission.ShouldBe(750m);
+        summary.Commission.ShouldBe(775m);
         summary.Refunds.ShouldBe(2250m);
         summary.OnlineAmount.ShouldBe(5100m + 2550m);
         summary.CashAmount.ShouldBe(2550m);
-        summary.NetToOwner.ShouldBe(10000m - 750m - 2250m);
+        summary.NetToOwner.ShouldBe(10000m - 775m - 2250m);
     }
 }

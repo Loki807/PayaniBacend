@@ -51,6 +51,7 @@ public static class TemplateKeys
     public const string TripReminder = "trip.reminder";
     public const string TripStarted = "trip.started";
     public const string HireQuote = "hire.quote";
+    public const string PayoutPaid = "payout.paid";
 }
 
 /// <summary>
@@ -247,7 +248,7 @@ public sealed class Campaign : AuditableEntity
         Name = name;
         Channel = channel;
         Audience = audience;
-        RouteId = routeId;
+        RouteId = audience == CampaignAudience.CustomersOfRoute ? routeId : null;
         TitleEn = title.En;
         TitleTa = title.Ta;
         TitleSi = title.Si;
@@ -296,6 +297,44 @@ public sealed class Campaign : AuditableEntity
         Language.Sinhala => (TitleSi, BodySi),
         _ => (TitleEn, BodyEn),
     };
+
+    /// <summary>Changes a draft or scheduled campaign's audience and text.</summary>
+    public void Update(string name, CampaignAudience audience, Guid? routeId, LocalizedText title, LocalizedText body)
+    {
+        EnsureEditable();
+        if (audience == CampaignAudience.CustomersOfRoute && routeId is null)
+        {
+            throw new DomainException("campaign.route", "Choose a route for this audience.");
+        }
+
+        Name = name;
+        Audience = audience;
+        RouteId = audience == CampaignAudience.CustomersOfRoute ? routeId : null;
+        TitleEn = title.En;
+        TitleTa = title.Ta;
+        TitleSi = title.Si;
+        BodyEn = body.En;
+        BodyTa = body.Ta;
+        BodySi = body.Si;
+    }
+
+    /// <summary>A scheduled campaign goes back to draft (it will not be sent).</summary>
+    public void Unschedule()
+    {
+        EnsureEditable();
+        ScheduledAt = null;
+        Status = CampaignStatus.Draft;
+    }
+
+    public bool IsDue(DateTime utcNow) => Status == CampaignStatus.Scheduled && ScheduledAt <= utcNow;
+
+    /// <summary>Nobody was in the audience: the campaign ends at once.</summary>
+    public void CompleteEmpty(DateTime utcNow)
+    {
+        RecipientCount = 0;
+        Status = CampaignStatus.Sent;
+        CompletedAt = utcNow;
+    }
 
     public void Schedule(DateTime scheduledAtUtc)
     {

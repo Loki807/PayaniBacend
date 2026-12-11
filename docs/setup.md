@@ -1,5 +1,7 @@
 # Setup and run guide
 
+This guide is for development. To run Payani on a server, see [deployment.md](deployment.md).
+
 ## 1. Install
 
 | Tool | Version | Check |
@@ -281,9 +283,9 @@ admin panel's Bookings and Payments pages to follow the booking. Refunds are sen
 
 | Admin role | In the admin panel |
 |---|---|
-| SuperAdmin | everything, including admin roles and the audit log |
-| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users, cancelling bookings |
-| Finance | price rules, booking fees, refund policies, payment settings, commission, refund retries, cash collected |
+| SuperAdmin | everything, including admin roles, the audit log and report recalculation |
+| Operations | approvals, stops, routes, layouts, schedules, trips, blocking users, cancelling bookings, promo codes, push and SMS campaigns |
+| Finance | price rules, booking fees, refund policies, payment settings, commission, refund retries, cash collected, sales reports and CSV, weekly owner payouts |
 | Support | reads approvals, network, trips and users |
 
 | UI | URL | Login |
@@ -305,14 +307,17 @@ cd backend
 dotnet build Payani.slnx
 dotnet test --project tests/Payani.BuildingBlocks.Tests             # 42 unit tests
 dotnet test --project tests/Payani.ApiGateway.Tests                 # 19 gateway tests (no Docker needed)
-dotnet test --project tests/Payani.Services.Domain.Tests            # 73 domain tests for every service
+dotnet test --project tests/Payani.Services.Domain.Tests            # 80 domain tests for every service
 dotnet test --project tests/Payani.BuildingBlocks.IntegrationTests  # 6 tests, Docker (SQL Server + RabbitMQ)
 dotnet test --project tests/Payani.Persistence.IntegrationTests     # 23 tests, Docker: all 8 databases, seed, constraints
 dotnet test --project tests/Payani.Identity.IntegrationTests        # 13 tests, Docker: the Identity API end to end
 dotnet test --project tests/Payani.Fleet.IntegrationTests           # 5 tests, Docker: onboarding and approvals
-dotnet test --project tests/Payani.Trip.IntegrationTests            # 18 tests, Docker: search, owner trips, admin
-dotnet test --project tests/Payani.Booking.IntegrationTests         # 14 tests, Docker (SQL Server + Redis): holds, saga, expiry
-dotnet test --project tests/Payani.Payment.IntegrationTests         # 11 tests, Docker: PayHere signatures, webhook, refunds, ledger
+dotnet test --project tests/Payani.Trip.IntegrationTests            # 21 tests, Docker: search, owner trips and schedules, admin
+dotnet test --project tests/Payani.Booking.IntegrationTests         # 26 tests, Docker (SQL Server + Redis): holds, saga, expiry, promo codes
+dotnet test --project tests/Payani.Payment.IntegrationTests         # 19 tests, Docker: PayHere, webhook, refunds, ledger, payouts
+dotnet test --project tests/Payani.Tracking.IntegrationTests        # 4 tests, Docker: positions and the live hub
+dotnet test --project tests/Payani.Notification.IntegrationTests    # 21 tests, Docker: templates, events, retries, campaigns
+dotnet test --project tests/Payani.Reporting.IntegrationTests       # 3 tests, Docker: sales facts, duplicates, CSV export
 ```
 
 The repository opts in to Microsoft Testing Platform in `backend/global.json`, so use `dotnet test --project …`
