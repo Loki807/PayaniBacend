@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Payani.BuildingBlocks.Contracts.Common;
 using Payani.BuildingBlocks.Contracts.Events;
 using Payani.BuildingBlocks.Domain;
@@ -83,6 +84,26 @@ public sealed class ReportingFlowTests(ReportingApiFactory api)
         dashboard!.Totals.Bookings.ShouldBe(1);
         dashboard.PreviousPeriod.Bookings.ShouldBe(1);
         dashboard.PreviousPeriod.Sales.ShouldBe(2100m);
+    }
+
+    [Fact]
+    public async Task Commission_published_at_the_same_moment_as_the_booking_is_never_lost()
+    {
+        // Payment Service publishes BookingCommissionChanged right after BookingConfirmed, so the two are handled in
+        // parallel. Each booking must end with its commission and no commission left waiting.
+        var day = new DateOnly(2026, 7, 6);
+        for (var round = 0; round < 10; round++)
+        {
+            var booking = Confirmed(day, Guid.NewGuid(), Guid.NewGuid(), "Jaffna → Colombo", seats: 1, fare: 3200m, fee: 100m, discount: 0m);
+            await Task.WhenAll(
+                api.PublishAsync(booking),
+                api.PublishAsync(new BookingCommissionChanged(booking.BookingId, booking.OwnerId, 320m, "LKR")));
+
+            await api.WaitUntilAsync(db => db.BookingFacts.AnyAsync(fact => fact.Id == booking.BookingId && fact.Commission == 320m, Ct));
+            using var scope = api.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<Payani.Reporting.Infrastructure.Persistence.ReportingDbContext>();
+            (await db.PendingCommissions.AnyAsync(item => item.BookingId == booking.BookingId, Ct)).ShouldBeFalse();
+        }
     }
 
     [Fact]
