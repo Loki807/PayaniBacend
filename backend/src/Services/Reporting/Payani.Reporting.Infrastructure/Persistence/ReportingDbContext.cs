@@ -20,6 +20,21 @@ public sealed class ReportingDbContext(DbContextOptions<ReportingDbContext> opti
 
     protected override string Schema => SchemaName;
 
+    public async Task LockBookingAsync(Guid bookingId, CancellationToken cancellationToken)
+    {
+        // Consumers run inside the outbox transaction. With READ_COMMITTED_SNAPSHOT each statement after the lock
+        // sees what the other handler committed, so the two cannot both miss each other's row.
+        if (Database.CurrentTransaction is null)
+        {
+            return;
+        }
+
+        var resource = $"report-booking-{bookingId:N}";
+        await Database.ExecuteSqlAsync(
+            $"EXEC sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 30000",
+            cancellationToken);
+    }
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<BookingFact>(builder =>

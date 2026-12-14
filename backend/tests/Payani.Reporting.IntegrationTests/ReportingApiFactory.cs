@@ -21,6 +21,16 @@ public sealed class ReportingApiFactory : WebApplicationFactory<Program>, IAsync
     public async ValueTask InitializeAsync()
     {
         await _sqlServer.StartAsync();
+
+        // Like infra/sql/00-create-databases.sql and the AppHost: readers see the last committed row instead of waiting.
+        await using (var connection = new Microsoft.Data.SqlClient.SqlConnection(_sqlServer.GetConnectionString()))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "CREATE DATABASE [ReportDb]; ALTER DATABASE [ReportDb] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;";
+            await command.ExecuteNonQueryAsync();
+        }
+
         _ = Server;
     }
 

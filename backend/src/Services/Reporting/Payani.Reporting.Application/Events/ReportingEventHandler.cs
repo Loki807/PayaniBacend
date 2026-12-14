@@ -14,6 +14,8 @@ public sealed class ReportingEventHandler(IReportingDbContext db, DailySalesBuil
 {
     public async Task OnBookingConfirmedAsync(BookingConfirmed message, CancellationToken cancellationToken)
     {
+        // The commission for this booking can be handled at the same moment; see OnCommissionChangedAsync.
+        await db.LockBookingAsync(message.BookingId, cancellationToken);
         if (await db.BookingFacts.AnyAsync(fact => fact.Id == message.BookingId, cancellationToken))
         {
             return;
@@ -88,6 +90,9 @@ public sealed class ReportingEventHandler(IReportingDbContext db, DailySalesBuil
 
     public async Task OnCommissionChangedAsync(BookingCommissionChanged message, CancellationToken cancellationToken)
     {
+        // Payment Service publishes this right after BookingConfirmed. Without the lock both handlers could run in
+        // parallel, each miss the other's uncommitted row, and leave the fact with no commission.
+        await db.LockBookingAsync(message.BookingId, cancellationToken);
         var fact = await db.BookingFacts.FirstOrDefaultAsync(item => item.Id == message.BookingId, cancellationToken);
         if (fact is null)
         {
