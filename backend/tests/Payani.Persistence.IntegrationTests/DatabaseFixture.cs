@@ -77,7 +77,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
                 continue;
             }
 
-            await using var command = new SqlCommand(batch, connection);
+            // CREATE DATABASE on a freshly started container can take longer than the 30-second default
+            // on a busy CI runner, which failed every test in this project on main (2026-12-14).
+            await using var command = new SqlCommand(batch, connection) { CommandTimeout = 300 };
             await command.ExecuteNonQueryAsync();
         }
     }
